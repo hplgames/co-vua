@@ -1,0 +1,903 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cờ Vua Gia Đình</title>
+<meta name="claude:search" content="A family chess game (cờ vua, 国际象棋) with full standard rules. Play the computer at easy, medium or hard, or two players on one device with an optional clock. Has explained hints, a warning before losing a piece, an animated tutorial and undo. Blue-and-white porcelain look. Vietnamese, English and Chinese.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* "Blue-and-white ceramic": porcelain and cobalt glazed tiles, porcelain vs deep-cobalt pieces. One deliberate light look. */
+  :root {
+    color-scheme: light;
+    --room: #e3ebf5; --glaze: #f5f9fd; --cobalt: #7299c9; --navy: #1d2f5e; --muted: #566a8f;
+    --card: #ffffff; --soft: #ffffff99; --shadow: #c3d1e4; --last: #f7d774;
+    --hint: #ff8a3d; --hint-dark: #c95f1d; --bad: #e5484d; --bad-dark: #b92c31; --ink: #22305c;
+    --font: "Baloo 2", "Segoe UI", system-ui, sans-serif;
+  }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  html { height: 100%; }
+  body {
+    margin: 0; min-height: 100%; background: var(--room); color: var(--navy);
+    font-family: var(--font); font-weight: 500; font-size: 16px; line-height: 1.3;
+    padding-block: 8px 10px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    overflow-x: hidden; -webkit-tap-highlight-color: transparent;
+  }
+  html[lang^="zh"] body { font-family: "Baloo 2", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; }
+  button { font-family: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--hint); outline-offset: 2px; }
+  .app { max-width: 540px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; min-height: calc(100dvh - 18px); }
+
+  .top { display: flex; align-items: center; gap: 5px; }
+  .logo { flex: 1; min-width: 0; font-weight: 800; font-size: 22px; line-height: 1; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .logo svg { width: 26px; height: 26px; flex: none; }
+  .icon { min-width: 36px; height: 36px; border-radius: 12px; border: 0; background: var(--card); color: var(--navy); font-weight: 700; font-size: 15px; display: grid; place-items: center; padding: 0 6px; box-shadow: 0 2px 0 var(--shadow); flex: none; text-decoration: none; }
+  .icon.help { background: var(--hint); color: #fff; box-shadow: 0 2px 0 var(--hint-dark); font-size: 18px; }
+
+  .play { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+  .side { display: contents; }
+  .quick { display: none; }
+  .pl { display: flex; align-items: center; gap: 8px; background: var(--soft); border-radius: 14px; padding: 4px 10px; border: 2px solid transparent; min-height: 42px; min-width: 0; }
+  .pl.turn { border-color: var(--navy); background: var(--card); }
+  .pl b { font-size: 16px; white-space: nowrap; }
+  .pl .st { color: var(--muted); font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl .st.chk { color: var(--bad-dark); }
+  .pl .cap { margin-left: auto; display: flex; align-items: center; flex: none; }
+  .pl .cap svg { width: 20px; height: 20px; margin-left: -9px; }
+  .pl .cap em { font-style: normal; font-weight: 800; font-size: 14px; margin-left: 4px; }
+  .pl .clk { font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; background: var(--navy); color: #fff; border-radius: 9px; padding: 0 8px; }
+  #pTop { order: 1; } .frame { order: 2; } #pBot { order: 3; } #moves { order: 4; } #bubble { order: 5; } #tools { order: 6; }
+
+  .frame { background: var(--navy); border-radius: 14px; padding: 6px; box-shadow: 0 8px 18px #1d2f5e40; width: 100%; width: min(100%, calc(100dvh - 330px)); min-width: min(100%, 280px); margin: 0 auto; }
+  .board { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 8px; overflow: hidden; position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .board.drag { overflow: visible; }
+  .sq { aspect-ratio: 1; position: relative; background: var(--glaze); border: 0; padding: 0; margin: 0; min-width: 0; border-radius: 0; }
+  .sq.d { background: var(--cobalt); }
+  .sq:focus-visible { outline-offset: -3px; z-index: 2; }
+  .sq.last { box-shadow: inset 0 0 0 100px #f7d77499; }
+  .sq.chk { box-shadow: inset 0 0 0 100px #e5484da6; }
+  .sq.sel { box-shadow: inset 0 0 0 3px var(--navy), inset 0 0 0 100px var(--last); }
+  .sq.goal { box-shadow: inset 0 0 0 3px var(--hint), inset 0 0 0 100px #ff8a3d2e; }
+  .sq.danger { box-shadow: inset 0 0 0 3px var(--bad), inset 0 0 0 100px #e5484d40; }
+  .sq.over { box-shadow: inset 0 0 0 4px var(--hint); }
+  .sq.mv::after { content: ""; position: absolute; inset: 35%; border-radius: 50%; background: #1d2f5e8c; pointer-events: none; }
+  .sq.cp::after { content: ""; position: absolute; inset: 4%; border-radius: 50%; border: 4px solid #1d2f5e8c; pointer-events: none; }
+  .sq i { position: absolute; font-style: normal; font-size: 10px; font-weight: 700; line-height: 1; opacity: .8; pointer-events: none; }
+  .sq i.r { left: 2px; top: 2px; } .sq i.f { right: 3px; bottom: 2px; }
+  .pc { position: absolute; inset: 4%; width: 92%; height: 92%; pointer-events: none; }
+  .pc.held { z-index: 5; filter: drop-shadow(0 6px 5px #0f1b3b66); }
+  .arrow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+
+  .moves { background: var(--soft); border-radius: 12px; padding: 5px 10px; font-size: 14px; font-weight: 600; min-height: 31px; display: flex; gap: 10px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .moves::-webkit-scrollbar { display: none; }
+  .moves div { display: flex; gap: 5px; flex: none; }
+  .moves div span:first-child, .moves .none { color: var(--muted); }
+  .moves .now { background: var(--last); border-radius: 6px; padding: 0 5px; }
+
+  .tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .tool { border: 0; background: var(--card); border-radius: 14px; padding: 5px 2px 4px; text-align: center; font-weight: 600; font-size: 12.5px; line-height: 1.15; box-shadow: 0 2px 0 var(--shadow); min-height: 52px; }
+  .tool em { font-style: normal; display: block; font-size: 19px; line-height: 1.15; }
+  .tool:disabled { opacity: .4; cursor: default; }
+  .foot { text-align: center; font-size: 12px; color: var(--muted); }
+
+  .bubble { background: var(--card); color: var(--ink); border-radius: 16px; padding: 10px 12px; border: 2px solid var(--hint); font-size: 15px; line-height: 1.4; }
+  .bubble b { color: var(--hint-dark); }
+  .bubble.bad { border-color: var(--bad); } .bubble.bad b { color: var(--bad-dark); }
+  .acts { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .btn { border: 0; border-radius: 12px; padding: 8px 14px; font-weight: 700; font-size: 15px; background: #e9eff7; color: var(--ink); min-height: 40px; }
+  .btn.pri { background: var(--hint); color: #fff; box-shadow: 0 2px 0 var(--hint-dark); }
+
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #dfe8f3; border-radius: 12px; padding: 3px; gap: 2px; }
+  .seg button { border: 0; background: none; border-radius: 9px; min-height: 36px; font-weight: 700; font-size: 14px; color: var(--muted); padding: 2px 4px; }
+  .seg button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+
+  @media (min-width: 900px) and (min-height: 600px) {
+    body { padding-block: 16px; }
+    .app { max-width: 1040px; gap: 12px; min-height: calc(100dvh - 32px); }
+    .play { display: grid; grid-template-columns: auto minmax(320px, 420px); gap: 28px; justify-content: center; align-content: center; align-items: stretch; }
+    .play > .frame { width: min(600px, calc(100dvh - 120px)); align-self: start; order: -1; }
+    .side { display: flex; flex-direction: column; gap: 10px; min-height: 0; height: min(600px, calc(100dvh - 120px)); }
+    .quick { display: grid; gap: 8px; order: 0; }
+    #moves { order: 2; flex: 1 1 0; min-height: 60px; display: block; overflow-y: auto; font-size: 16px; padding: 10px 14px; white-space: normal; scrollbar-width: thin; }
+    .moves div { display: grid; grid-template-columns: 36px 1fr 1fr; padding: 1px 0; } .moves .now { justify-self: start; }
+    #bubble { order: 3; } #pBot { order: 4; } #tools { order: 5; }
+  }
+
+  .modal, .sheetwrap { position: fixed; inset: 0; background: #0f1b3b80; display: grid; place-items: center; z-index: 60; padding: 16px; }
+  .sheetwrap { z-index: 50; }
+  .card { background: var(--card); color: var(--ink); border-radius: 22px; padding: 22px 20px 18px; width: min(370px, 100%); text-align: center; animation: popin .3s ease-out; }
+  @keyframes popin { from { transform: scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+  .card .emoji { font-size: 46px; line-height: 1; } .card h2 { margin: 8px 0 4px; font-size: 24px; } .card p { margin: 0; color: #56607e; }
+  .card .acts { justify-content: center; margin-top: 14px; }
+  .promo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .promo button { border: 0; border-radius: 14px; background: #cfddf0; padding: 6px 2px; font-weight: 700; font-size: 13px; color: var(--ink); } .promo svg { width: 100%; max-width: 56px; }
+  .set { text-align: left; display: grid; gap: 12px; } .set h2 { margin: 0; display: flex; align-items: center; justify-content: space-between; } .set label { font-weight: 700; font-size: 14px; display: block; margin-bottom: 3px; }
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 55; }
+
+  .tutwrap { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+  .shade { position: absolute; inset: 0; background: #0f1b3b80; }
+  .tut { position: relative; background: var(--card); color: var(--ink); width: 100%; max-width: 540px; max-height: 100%; overflow-y: auto; border-radius: 26px 26px 0 0; padding: 14px 18px max(18px, env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; }
+  @media (min-width: 900px) and (min-height: 600px) { .tutwrap { align-items: center; } .tut { border-radius: 26px; } }
+  .tut-head { display: flex; align-items: center; gap: 10px; } .tut-head h2 { margin: 0; font-size: 22px; flex: 1; }
+  .dots { display: flex; gap: 5px; } .dots i { width: 8px; height: 8px; border-radius: 5px; background: #d5dbea; } .dots i.seen { background: #ffc49a; } .dots i.on { background: var(--hint); width: 20px; }
+  .x { border: 0; background: #e9eff7; color: var(--ink); width: 36px; height: 36px; border-radius: 12px; font-size: 20px; font-weight: 700; flex: none; }
+  .stage { border-radius: 18px; padding: 10px 12px 6px; background: var(--room); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .stage .frame { width: min(240px, 34dvh); min-width: 0; }
+  .mini { position: relative; border-radius: 8px; overflow: hidden; aspect-ratio: 1; }
+  .mini .grid { display: grid; position: absolute; inset: 0; }
+  .mini .grid .sq { cursor: default; }
+  .mini .mp { position: absolute; transition: left .45s ease-in-out, top .45s ease-in-out, opacity .25s; }
+  .mini .mp svg { position: absolute; inset: 4%; width: 92%; height: 92%; }
+  .tsay { min-height: 28px; font-weight: 800; font-size: 15px; display: flex; align-items: center; text-align: center; }
+  .note { font-size: 16px; line-height: 1.45; margin: 0; min-height: 8.7em; } .note b { color: var(--hint-dark); }
+  .tut-nav { display: flex; gap: 8px; } .tut-nav .btn { flex: 1; padding: 10px 6px; } .tut-nav .btn:disabled { opacity: .4; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (max-width: 370px) { .icon { min-width: 33px; padding: 0 4px; } .top { gap: 4px; } .logo { font-size: 20px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="logo"><span id="logoPc" aria-hidden="true" style="display:contents"></span><span data-t="title"></span></div>
+    <a class="icon" id="homeLink" href="/" hidden>🏠</a>
+    <button class="icon" id="langBtn" type="button">VI</button>
+    <button class="icon" id="soundBtn" type="button">🔊</button>
+    <button class="icon" id="setBtn" type="button">⚙</button>
+    <button class="icon help" id="helpBtn" type="button">?</button>
+  </header>
+  <main class="play">
+    <div class="frame"><div class="board" id="board" role="grid"></div></div>
+    <div class="side">
+      <div class="quick"><div class="seg" data-set="mode"></div><div class="seg" data-set="level"></div></div>
+      <div class="pl" id="pTop"><b></b><span class="st"></span><span class="cap"></span><span class="clk" hidden></span></div>
+      <div class="moves" id="moves"></div>
+      <div class="bubble" id="bubble" hidden aria-live="polite"><div id="bubbleText"></div><div class="acts" id="bubbleActs"></div></div>
+      <div class="pl" id="pBot"><b></b><span class="st"></span><span class="cap"></span><span class="clk" hidden></span></div>
+      <div class="tools" id="tools">
+        <button class="tool" id="undoBtn" type="button"><em>↶</em><span data-t="undo"></span></button>
+        <button class="tool" id="hintBtn" type="button"><em>💡</em><span data-t="hint"></span></button>
+        <button class="tool" id="flipBtn" type="button"><em>⇅</em><span data-t="flip"></span></button>
+        <button class="tool" id="newBtn" type="button"><em>⟳</em><span data-t="newGame"></span></button>
+      </div>
+    </div>
+  </main>
+  <footer class="foot" id="foot">Father_AI · v1.0</footer>
+</div>
+<div class="sr" id="live" aria-live="polite"></div>
+<canvas id="fx" hidden></canvas>
+
+<div class="modal" id="modal" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="emoji" id="mEmoji"></div><h2 id="mTitle"></h2><p id="mBody"></p><div class="promo" id="mPromo" hidden></div><div class="acts" id="mActs"></div>
+</div></div>
+
+<div class="sheetwrap" id="settings" hidden><div class="card set" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <h2><span id="setTitle" data-t="settings"></span><button class="x" id="setClose" type="button">×</button></h2>
+  <div><label data-t="oppL"></label><div class="seg" data-set="mode"></div></div>
+  <div class="ai"><label data-t="levelL"></label><div class="seg" data-set="level"></div></div>
+  <div class="ai"><label data-t="sideL"></label><div class="seg" data-set="side"></div></div>
+  <div class="pvp"><label data-t="clockL"></label><div class="seg" data-set="clock"></div></div>
+  <div><label data-t="warnL"></label><div class="seg" data-set="warn"></div></div>
+</div></div>
+
+<div class="tutwrap" id="tut" hidden><div class="shade" id="tutShade"></div>
+  <div class="tut" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
+    <div class="tut-head"><h2 id="tutTitle" data-t="help"></h2><div class="dots" id="tutDots"></div><button class="x" id="tutClose" type="button">×</button></div>
+    <div class="stage"><div class="frame"><div class="mini" id="mini" aria-hidden="true"></div></div><div class="tsay" id="tutSay"></div></div>
+    <p class="note" id="tutNote" aria-live="polite"></p>
+    <div class="tut-nav"><button class="btn" id="tutPrev" type="button" data-t="prev"></button><button class="btn" id="tutReplay" type="button" data-t="replay"></button><button class="btn pri" id="tutNext" type="button"></button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const APP_VERSION = "1.0"; // bump on every update
+
+  /* LOGIC START */
+  // Complete rules + search. Self-contained: its source text is also what runs inside the Web Worker.
+  // Board: 0x88, index = row*16+col, row 0 = rank 8. Pieces: 1..6 = white P N B R Q K, +8 = black.
+  // Move: from | to<<7 | promo<<14 | flags<<17 (1 en passant, 2 castle, 4 double step).
+  function Engine() {
+    const CH = '.PNBRQK..pnbrqk', VAL = [0, 100, 320, 330, 500, 900, 20000];
+    const KN = [-33, -31, -18, -14, 14, 18, 31, 33], DB = [-17, -15, 15, 17], DR = [-16, -1, 1, 16], DQ = [...DB, ...DR];
+    const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    let sd = 20261224; const r32 = () => { sd ^= sd << 13; sd ^= sd >>> 17; sd ^= sd << 5; return sd | 0; };
+    const Z1 = new Int32Array(2048).map(r32), Z2 = new Int32Array(2048).map(r32); // [piece*128+sq], 1920.. castle, 1936.. ep file, 1944 turn
+    const MASK = new Int8Array(128).fill(15); MASK[0x70] = 13; MASK[0x77] = 14; MASK[0x74] = 12; MASK[0] = 7; MASK[7] = 11; MASK[4] = 3;
+    const keyOf = (s) => (s.h1 >>> 0) * 2097152 + (s.h2 >>> 11);
+    const sqName = (q) => 'abcdefgh'[q & 7] + (8 - (q >> 4)), sqOf = (n) => (8 - +n[1]) * 16 + 'abcdefgh'.indexOf(n[0]);
+
+    function fromFen(fen) {
+      const [bd, tn, cs, ep, hf] = fen.split(' ');
+      const s = { b: new Int8Array(128), turn: tn === 'b' ? 1 : 0, castle: 0, ep: -1, half: +hf || 0, k: [0, 0], u: [], keys: [], h1: 0, h2: 0 };
+      bd.split('/').forEach((row, r) => { let c = 0; for (const ch of row) { if (ch > '0' && ch < '9') c += +ch; else { const p = CH.indexOf(ch), q = r * 16 + c++; s.b[q] = p; if ((p & 7) === 6) s.k[p >> 3] = q; s.h1 ^= Z1[p * 128 + q]; s.h2 ^= Z2[p * 128 + q]; } } });
+      for (const ch of cs || '-') { const i = 'KQkq'.indexOf(ch); if (i >= 0) s.castle |= 1 << i; }
+      if (ep && ep !== '-') s.ep = sqOf(ep);
+      s.h1 ^= Z1[1920 + s.castle]; s.h2 ^= Z2[1920 + s.castle];
+      if (s.ep >= 0) { s.h1 ^= Z1[1936 + (s.ep & 7)]; s.h2 ^= Z2[1936 + (s.ep & 7)]; }
+      if (s.turn) { s.h1 ^= Z1[1944]; s.h2 ^= Z2[1944]; }
+      s.keys.push(keyOf(s));
+      return s;
+    }
+    function attacked(s, q, by) {
+      const b = s.b, o = by << 3, pd = by ? -16 : 16;
+      for (const e of [-1, 1]) { const f = q + pd + e; if (!(f & 0x88) && b[f] === (1 | o)) return true; }
+      for (const d of KN) { const f = q + d; if (!(f & 0x88) && b[f] === (2 | o)) return true; }
+      for (let i = 0; i < 8; i++) {
+        const d = DQ[i], sl = i < 4 ? 3 : 4; let f = q + d;
+        if (!(f & 0x88) && b[f] === (6 | o)) return true;
+        while (!(f & 0x88)) { const p = b[f]; if (p) { if (p === (sl | o) || p === (5 | o)) return true; break; } f += d; }
+      }
+      return false;
+    }
+    const inCheck = (s) => attacked(s, s.k[s.turn], s.turn ^ 1);
+    function gen(s, caps) {
+      const b = s.b, us = s.turn, out = [], home = us ? 1 : 6, last = us ? 7 : 0, fw = us ? 16 : -16;
+      const pawn = (f, t, fl) => { if (t >> 4 === last) for (let p = 5; p > 1; p--) out.push(f | t << 7 | p << 14 | fl << 17); else out.push(f | t << 7 | fl << 17); };
+      for (let f = 0; f < 120; f++) {
+        if (f & 0x88) { f += 7; continue; }
+        const p = b[f]; if (!p || p >> 3 !== us) continue;
+        const ty = p & 7;
+        if (ty === 1) {
+          const t = f + fw;
+          if (!b[t] && (!caps || t >> 4 === last)) { pawn(f, t, 0); if (!caps && f >> 4 === home && !b[t + fw]) out.push(f | (t + fw) << 7 | 4 << 17); }
+          for (const e of [-1, 1]) { const c = t + e; if (c & 0x88) continue; if (b[c] ? b[c] >> 3 !== us : c === s.ep) pawn(f, c, b[c] ? 0 : 1); }
+        } else if (ty === 2 || ty === 6) {
+          for (const d of ty === 2 ? KN : DQ) { const t = f + d; if (t & 0x88) continue; const x = b[t]; if (x ? x >> 3 !== us : !caps) out.push(f | t << 7); }
+          if (ty === 6 && !caps) {
+            const r = us << 1;
+            if (s.castle >> r & 1 && !b[f + 1] && !b[f + 2] && !attacked(s, f, us ^ 1) && !attacked(s, f + 1, us ^ 1)) out.push(f | (f + 2) << 7 | 2 << 17);
+            if (s.castle >> r & 2 && !b[f - 1] && !b[f - 2] && !b[f - 3] && !attacked(s, f, us ^ 1) && !attacked(s, f - 1, us ^ 1)) out.push(f | (f - 2) << 7 | 2 << 17);
+          }
+        } else {
+          for (const d of ty === 3 ? DB : ty === 4 ? DR : DQ) for (let t = f + d; !(t & 0x88); t += d) { const x = b[t]; if (!x) { if (!caps) out.push(f | t << 7); } else { if (x >> 3 !== us) out.push(f | t << 7); break; } }
+        }
+      }
+      return out;
+    }
+    function make(s, m) {
+      const b = s.b, f = m & 127, t = m >> 7 & 127, pr = m >> 14 & 7, fl = m >> 17, p = b[f], us = p >> 3;
+      const cq = fl & 1 ? t + (us ? -16 : 16) : t, cap = b[cq];
+      s.u.push(m, cap, s.castle, s.ep, s.half, s.h1, s.h2);
+      const x = (pc, q) => { s.h1 ^= Z1[pc * 128 + q]; s.h2 ^= Z2[pc * 128 + q]; };
+      if (cap) { x(cap, cq); b[cq] = 0; }
+      const np = pr ? pr | us << 3 : p;
+      x(p, f); x(np, t); b[f] = 0; b[t] = np;
+      if ((p & 7) === 6) { s.k[us] = t; if (fl & 2) { const rf = t > f ? t + 1 : t - 2, rt = t > f ? t - 1 : t + 1, rk = b[rf]; b[rf] = 0; b[rt] = rk; x(rk, rf); x(rk, rt); } }
+      const oc = s.castle; s.castle &= MASK[f] & MASK[t];
+      if (oc !== s.castle) { s.h1 ^= Z1[1920 + oc] ^ Z1[1920 + s.castle]; s.h2 ^= Z2[1920 + oc] ^ Z2[1920 + s.castle]; }
+      if (s.ep >= 0) { s.h1 ^= Z1[1936 + (s.ep & 7)]; s.h2 ^= Z2[1936 + (s.ep & 7)]; }
+      s.ep = -1;
+      if (fl & 4) { // only record the square when an enemy pawn stands ready to take
+        const en = 1 | (us ^ 1) << 3;
+        if ((!(t - 1 & 0x88) && b[t - 1] === en) || (!(t + 1 & 0x88) && b[t + 1] === en)) { s.ep = (f + t) >> 1; s.h1 ^= Z1[1936 + (s.ep & 7)]; s.h2 ^= Z2[1936 + (s.ep & 7)]; }
+      }
+      s.half = cap || (p & 7) === 1 ? 0 : s.half + 1;
+      s.turn ^= 1; s.h1 ^= Z1[1944]; s.h2 ^= Z2[1944];
+      s.keys.push(keyOf(s));
+      return !attacked(s, s.k[us], us ^ 1);
+    }
+    function unmake(s) {
+      const u = s.u, b = s.b;
+      s.h2 = u.pop(); s.h1 = u.pop(); s.half = u.pop(); s.ep = u.pop(); s.castle = u.pop();
+      const cap = u.pop(), m = u.pop(), f = m & 127, t = m >> 7 & 127, fl = m >> 17;
+      s.keys.pop(); s.turn ^= 1; const us = s.turn;
+      b[f] = m >> 14 & 7 ? 1 | us << 3 : b[t]; b[t] = 0;
+      if (cap) b[fl & 1 ? t + (us ? -16 : 16) : t] = cap;
+      if ((b[f] & 7) === 6) { s.k[us] = f; if (fl & 2) { const rf = t > f ? t + 1 : t - 2, rt = t > f ? t - 1 : t + 1; b[rf] = b[rt]; b[rt] = 0; } }
+    }
+    function legal(s) { return gen(s).filter((m) => { const ok = make(s, m); unmake(s); return ok; }); }
+    const uci = (m) => sqName(m & 127) + sqName(m >> 7 & 127) + (m >> 14 & 7 ? '..nbrq'[m >> 14 & 7] : '');
+    const findUci = (s, u) => legal(s).find((m) => uci(m) === u);
+    function replay(list, fen) { const s = fromFen(fen || START); for (const u of list) { const m = findUci(s, u); if (m === undefined) return null; make(s, m); } return s; }
+    function san(s, m) {
+      const f = m & 127, t = m >> 7 & 127, pr = m >> 14 & 7, fl = m >> 17, ty = s.b[f] & 7, cap = s.b[t] || fl & 1; let r;
+      if (fl & 2) r = t > f ? 'O-O' : 'O-O-O';
+      else if (ty === 1) r = (cap ? 'abcdefgh'[f & 7] + 'x' : '') + sqName(t) + (pr ? '=' + CH[pr] : '');
+      else {
+        const riv = legal(s).filter((x) => x !== m && (x >> 7 & 127) === t && s.b[x & 127] === s.b[f]).map((x) => x & 127); let dis = '';
+        if (riv.length) dis = riv.every((q) => (q & 7) !== (f & 7)) ? sqName(f)[0] : riv.every((q) => q >> 4 !== f >> 4) ? sqName(f)[1] : sqName(f);
+        r = CH[ty] + dis + (cap ? 'x' : '') + sqName(t);
+      }
+      make(s, m); if (inCheck(s)) r += legal(s).length ? '+' : '#'; unmake(s);
+      return r;
+    }
+    // Neither side has enough material to mate.
+    function bare(s) {
+      const mi = []; for (let q = 0; q < 120; q++) { if (q & 0x88) continue; const ty = s.b[q] & 7; if (!ty || ty === 6) continue; if (ty !== 2 && ty !== 3) return false; mi.push([ty, (q >> 4) + q & 1]); }
+      return mi.length < 2 || mi.every((x) => x[0] === 3 && x[1] === mi[0][1]);
+    }
+    // '' while the game goes on, else mate / stale / bare / fifty / three
+    function result(s) {
+      if (!legal(s).length) return inCheck(s) ? 'mate' : 'stale';
+      if (bare(s)) return 'bare'; if (s.half >= 100) return 'fifty';
+      const k = s.keys[s.keys.length - 1]; return s.keys.filter((x) => x === k).length >= 3 ? 'three' : '';
+    }
+
+    /* ---- Evaluation: material + hand-made square bonuses, blended from middlegame to endgame ---- */
+    const MG = [], EG = [];
+    for (let ty = 0; ty < 7; ty++) {
+      MG[ty] = new Int16Array(128); EG[ty] = new Int16Array(128);
+      for (let q = 0; q < 120; q++) { // from white's side
+        if (q & 0x88) continue; const r = q >> 4, c = q & 7, ce = 7 - Math.abs(r - 3.5) - Math.abs(c - 3.5), adv = 6 - r, mid = c === 3 || c === 4; let m = 0, e = 0;
+        if (ty === 1) { m = [0, 2, 6, 14, 30, 60, 0][adv] || 0; e = [0, 6, 14, 30, 60, 105, 0][adv] || 0; if (mid) m += adv === 0 ? -14 : adv >= 2 ? 20 : 6; if (c === 2 && adv >= 2) m += 8; }
+        else if (ty === 2) { m = ce * 9 - 34; e = ce * 6 - 24; } else if (ty === 3) { m = ce * 5 - 14 - (r === 7 ? 8 : 0); e = ce * 4 - 12; }
+        else if (ty === 4) { m = (r === 1 ? 20 : 0) + (mid ? 6 : 0); e = r === 1 ? 14 : 0; } else if (ty === 5) { m = ce - 4 - (r < 6 && r > 2 ? 4 : 0); e = ce * 5 - 14; }
+        else if (ty === 6) { m = r === 7 ? [18, 28, 12, -6, 0, -6, 32, 20][c] : -18 * (7 - r); e = ce * 8 - 28; }
+        MG[ty][q] = m; EG[ty][q] = e;
+      }
+    }
+    const PH = [0, 0, 1, 1, 2, 4, 0];
+    function evaluate(s) {
+      const b = s.b, mg = [0, 0], eg = [0, 0], mat = [0, 0], bp = [0, 0], pf = [new Int8Array(10), new Int8Array(10)], rooks = [], pawns = []; let ph = 0;
+      for (let q = 0; q < 120; q++) {
+        if (q & 0x88) { q += 7; continue; } const p = b[q]; if (!p) continue;
+        const c = p >> 3, ty = p & 7, w = c ? q ^ 0x70 : q; mg[c] += MG[ty][w]; eg[c] += EG[ty][w]; ph += PH[ty]; if (ty !== 6) mat[c] += VAL[ty];
+        if (ty === 1) { pf[c][(q & 7) + 1]++; pawns.push(q); } else if (ty === 3) bp[c]++; else if (ty === 4) rooks.push(q);
+      }
+      for (const q of pawns) {
+        const c = b[q] >> 3, f = (q & 7) + 1, r = q >> 4;
+        if (pf[c][f] > 1) { mg[c] -= 6; eg[c] -= 12; } if (!pf[c][f - 1] && !pf[c][f + 1]) { mg[c] -= 10; eg[c] -= 12; }
+        let pass = true; for (let k = f - 1; k <= f + 1; k++) { let hit = false; for (const o of pawns) if (b[o] >> 3 !== c && (o & 7) + 1 === k && (c ? o >> 4 > r : o >> 4 < r)) { hit = true; break; } if (hit) { pass = false; break; } }
+        if (pass) { const a = c ? r - 1 : 6 - r; mg[c] += a * 5; eg[c] += 8 + a * a * 4; }
+      }
+      for (const q of rooks) { const c = b[q] >> 3, f = (q & 7) + 1; if (!pf[c][f]) mg[c] += pf[c ^ 1][f] ? 8 : 18; }
+      for (const c of [0, 1]) {
+        if (bp[c] > 1) { mg[c] += 28; eg[c] += 40; }
+        const k = s.k[c], fw = c ? 16 : -16; for (const d of [-1, 0, 1]) { const q = k + fw + d; if (!(q & 0x88) && b[q] === (1 | c << 3)) mg[c] += 9; }
+        if (mat[c] - mat[c ^ 1] > 300 && mat[c ^ 1] < 600) { const e = s.k[c ^ 1], dc = Math.abs((e >> 4) - 3.5) + Math.abs((e & 7) - 3.5), dk = Math.max(Math.abs((e >> 4) - (k >> 4)), Math.abs((e & 7) - (k & 7))); eg[c] += dc * 12 + (8 - dk) * 9; }
+      }
+      ph = Math.min(ph, 24);
+      const v = mat[0] - mat[1] + ((mg[0] - mg[1]) * ph + (eg[0] - eg[1]) * (24 - ph)) / 24;
+      return Math.round(s.turn ? -v : v) + 8;
+    }
+
+    /* ---- Exchange value of a capture, counting recaptures on the same square ---- */
+    function swap(s, q) {
+      const ms = gen(s, true).filter((m) => (m >> 7 & 127) === q).sort((a, b) => (s.b[a & 127] & 7) - (s.b[b & 127] & 7));
+      for (const m of ms) { const v = VAL[s.b[q] & 7]; let g = null; if (make(s, m)) g = v - swap(s, q); unmake(s); if (g !== null) return Math.max(0, g); }
+      return 0;
+    }
+    function see(s, m) {
+      const fl = m >> 17, pr = m >> 14 & 7, t = m >> 7 & 127; let v = fl & 1 ? 100 : VAL[s.b[t] & 7]; if (pr) v += VAL[pr] - 100;
+      make(s, m); v -= swap(s, t); unmake(s); return v;
+    }
+
+    /* ---- Search: iterative deepening alpha-beta with quiescence ---- */
+    const TS = 1 << 18, tk = new Float64Array(TS), tm = new Int32Array(TS), tv = new Int16Array(TS), td = new Int8Array(TS), tf = new Int8Array(TS);
+    const hist = new Int32Array(2048), kill = new Int32Array(256), STOP = {}, MATE = 30000; let nodes = 0, deadline = 0;
+    const tick = () => { if ((++nodes & 511) === 0 && Date.now() > deadline) throw STOP; };
+    function order(s, ms, best, ply) {
+      const sc = ms.map((m) => { if (m === best) return 1e9; const v = s.b[m >> 7 & 127] & 7, a = s.b[m & 127]; if (v || m >> 14) { if (v || m >> 14 & 7) return 1e7 + VAL[v] * 16 - VAL[a & 7] / 16 + VAL[m >> 14 & 7]; } if (m === kill[ply * 2] || m === kill[ply * 2 + 1]) return 9e6; return hist[a * 128 + (m >> 7 & 127)]; });
+      return ms.map((m, i) => i).sort((x, y) => sc[y] - sc[x]).map((i) => ms[i]);
+    }
+    function qs(s, a, b, ply) {
+      tick(); const chk = ply < 40 && inCheck(s); let best = -MATE + ply;
+      if (!chk) { best = evaluate(s); if (best >= b || ply > 60) return best; if (best > a) a = best; }
+      for (const m of order(s, gen(s, !chk), 0, 100)) {
+        if (!chk && !(m >> 14 & 7) && VAL[s.b[m & 127] & 7] > VAL[s.b[m >> 7 & 127] & 7] + 50 && see(s, m) < 0) continue;
+        if (!make(s, m)) { unmake(s); continue; }
+        const v = -qs(s, -b, -a, ply + 1); unmake(s);
+        if (v > best) { best = v; if (v > a) a = v; if (a >= b) break; }
+      }
+      return best;
+    }
+    function repeated(s) { const k = s.keys, n = k.length - 1, x = k[n]; for (let i = n - 2, e = Math.max(0, n - s.half); i >= e; i -= 2) if (k[i] === x) return true; return false; }
+    function search(s, d, a, b, ply, nul) {
+      if (ply && (s.half >= 100 || repeated(s))) return 0;
+      const chk = inCheck(s); if (chk && ply < 40) d++;
+      if (d <= 0 || ply > 60) return qs(s, a, b, ply);
+      tick();
+      const key = keyOf(s), ti = (s.h1 >>> 0) % TS, hit = tk[ti] === key; let bm = 0; const a0 = a;
+      if (hit) { bm = tm[ti]; if (ply && td[ti] >= d && b - a === 1) { const v = tv[ti]; if (tf[ti] === 0 || (tf[ti] === 1 && v >= b) || (tf[ti] === 2 && v <= a)) return v; } }
+      if (nul && !chk && d >= 3 && ply && b - a === 1 && b < 29000) {
+        let big = false; for (let q = 0; q < 120 && !big; q++) if (!(q & 0x88) && s.b[q] && s.b[q] >> 3 === s.turn && (s.b[q] & 7) > 1 && (s.b[q] & 7) < 6) big = true;
+        if (big && evaluate(s) >= b) {
+          const sv = [s.ep, s.h1, s.h2, s.half]; if (s.ep >= 0) { s.h1 ^= Z1[1936 + (s.ep & 7)]; s.h2 ^= Z2[1936 + (s.ep & 7)]; }
+          s.ep = -1; s.half = 0; s.turn ^= 1; s.h1 ^= Z1[1944]; s.h2 ^= Z2[1944]; s.keys.push(keyOf(s));
+          const v = -search(s, d - 3, -b, -b + 1, ply + 1, false);
+          s.keys.pop(); s.turn ^= 1; [s.ep, s.h1, s.h2, s.half] = sv; if (v >= b && v < 29000) return v;
+        }
+      }
+      let best = -MATE * 2, n = 0;
+      for (const m of order(s, gen(s), bm, ply)) {
+        const quiet = !s.b[m >> 7 & 127] && !(m >> 14 & 7) && !(m >> 17 & 1), pc = s.b[m & 127];
+        if (!make(s, m)) { unmake(s); continue; }
+        n++; let v;
+        if (n === 1) v = -search(s, d - 1, -b, -a, ply + 1, true);
+        else {
+          const red = quiet && n > 4 && d >= 3 && !chk ? (n > 12 ? 2 : 1) : 0;
+          v = -search(s, d - 1 - red, -a - 1, -a, ply + 1, true);
+          if (v > a && red) v = -search(s, d - 1, -a - 1, -a, ply + 1, true);
+          if (v > a && v < b) v = -search(s, d - 1, -b, -a, ply + 1, true);
+        }
+        unmake(s);
+        if (v > best) { best = v; bm = m; }
+        if (v > a) a = v;
+        if (a >= b) { if (quiet) { if (kill[ply * 2] !== m) { kill[ply * 2 + 1] = kill[ply * 2]; kill[ply * 2] = m; } hist[pc * 128 + (m >> 7 & 127)] += d * d; } break; }
+      }
+      if (!n) return chk ? -MATE + ply : 0;
+      if (Math.abs(best) < 29000) { tk[ti] = key; tm[ti] = bm; tv[ti] = best; td[ti] = d; tf[ti] = best >= b ? 1 : best <= a0 ? 2 : 0; }
+      return best;
+    }
+    const BOOK = ['e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1', 'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6', 'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3', 'e2e4 e7e6 d2d4 d7d5 b1c3 g8f6', 'e2e4 c7c6 d2d4 d7d5 b1c3 d5e4 c3e4 c8f5', 'd2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 f8e7', 'd2d4 g8f6 c2c4 e7e6 g1f3 d7d5 b1c3 f8e7', 'd2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 d5c4', 'c2c4 e7e5 b1c3 g8f6 g1f3 b8c6', 'g1f3 d7d5 d2d4 g8f6 c2c4 e7e6'];
+    // level: 0 easy, 1 medium, 2 hard, 3 hint. Returns {move, score, depth} for the side to move.
+    function think(list, level, ms, fen, rnd) {
+      rnd = rnd || Math.random;
+      const s = replay(list, fen), all = legal(s); if (!all.length) return null;
+      if (!fen && level > 0) { const pre = list.join(' '), c = BOOK.filter((l) => l.startsWith(pre) && l.length > pre.length).map((l) => l.split(' ')[list.length]); if (c.length) return { move: findUci(s, level === 3 ? c[0] : c[Math.floor(rnd() * c.length)]), score: 0, depth: 0 }; }
+      nodes = 0; hist.fill(0); kill.fill(0); tk.fill(0); deadline = Date.now() + (ms || 1500);
+      if (level < 2) {
+        if (level === 0 && rnd() < 0.3) return { move: all[Math.floor(rnd() * all.length)], score: 0, depth: 0 };
+        const noise = level === 0 ? 160 : 30; let best = all[0], bv = -1e9;
+        try { for (const m of order(s, all, 0, 0)) { make(s, m); const v = -search(s, level === 0 ? 0 : 2, -MATE, MATE, 1, true) + (rnd() - 0.5) * noise; unmake(s); if (v > bv) { bv = v; best = m; } } } catch (e) { if (e !== STOP) throw e; }
+        return { move: best, score: Math.round(bv), depth: 1 };
+      }
+      let best = all[0], score = 0, depth = 0, root = order(s, all, 0, 0);
+      try {
+        for (let d = 1; d < 40; d++) {
+          let a = -MATE, cur = root[0]; const now = [];
+          for (const m of root) {
+            make(s, m); let v;
+            if (!now.length) v = -search(s, d - 1, -MATE, -a, 1, true); else { v = -search(s, d - 1, -a - 1, -a, 1, true); if (v > a) v = -search(s, d - 1, -MATE, -a, 1, true); }
+            unmake(s); now.push(m);
+            if (v > a) { a = v; cur = m; if (now.length > 1 || d === 1) { best = m; score = v; } }
+          }
+          best = cur; score = a; depth = d; root = [cur, ...root.filter((m) => m !== cur)];
+          if (Math.abs(a) > 29000 || all.length === 1) break;
+        }
+      } catch (e) { if (e !== STOP) throw e; }
+      return { move: best, score, depth };
+    }
+
+    /* ---- Plain-language analysis for hints and warnings ---- */
+    // Best thing the side to move can win by one capture: {v, m} (v in centipawns, after recaptures).
+    function threat(s, only) { let r = { v: 0, m: 0 }; for (const m of legal(s)) { const t = m >> 7 & 127; if (!s.b[t] && !(m >> 17 & 1)) continue; if (only !== undefined && t !== only) continue; const v = see(s, m); if (v > r.v) r = { v, m }; } return r; }
+    const nullTurn = (s) => { const c = { b: s.b.slice(), turn: s.turn ^ 1, castle: 0, ep: -1, half: 0, k: s.k.slice(), u: [], keys: [0], h1: 0, h2: 0 }; return c; };
+    function mate1(s) { for (const m of legal(s)) { make(s, m); const x = inCheck(s) && !legal(s).length; unmake(s); if (x) return m; } return 0; }
+    function explain(s, m, score) {
+      const f = m & 127, t = m >> 7 & 127, fl = m >> 17, pr = m >> 14 & 7, ty = s.b[f] & 7, cap = fl & 1 ? 1 : s.b[t] & 7, r = (k, o) => Object.assign({ k, ty }, o);
+      const gain = cap || pr ? see(s, m) : 0;
+      let danger = 0; if (!inCheck(s)) { const c = nullTurn(s); danger = threat(c, f); }
+      make(s, m); const chk = inCheck(s), mated = chk && !legal(s).length, lose = threat(s, t).v; let aft = null, hits = [];
+      if (!mated) { aft = nullTurn(s); if (!chk) hits = legal(aft).filter((x) => (x & 127) === t && aft.b[x >> 7 & 127] && see(aft, x) >= 200).map((x) => aft.b[x >> 7 & 127] & 7).sort((a, b) => b - a); }
+      unmake(s);
+      if (mated) return r('mate'); if (score > 29000) return r('matein', { n: Math.ceil((MATE - score) / 2) });
+      if (fl & 2) return r('castle'); if (pr && gain > 0) return r('promo', { x: pr });
+      if (cap && gain >= VAL[cap]) return r('take', { x: cap }); if (cap && gain > 40) return r('win', { x: cap }); if (cap && gain >= -30) return r('trade', { x: cap });
+      if (lose > 0) return r('good');
+      if (danger && danger.v >= 200) return r('save', { x: s.b[danger.m & 127] & 7 });
+      if (hits.length > 1) return r('fork', { x: hits[0], y: hits[1] }); if (chk) return r('check'); if (hits.length) return r('threat', { x: hits[0] });
+      if ((ty === 2 || ty === 3) && f >> 4 === (s.turn ? 0 : 7)) return r('dev'); if (ty === 1 && [0x33, 0x34, 0x43, 0x44].includes(t)) return r('center');
+      return r('good');
+    }
+    // Would this move simply give something away (when another move would not)? null or {k:'mate'|'lose', m, x, full}
+    function blunder(s, m) {
+      const cost = (mv) => { const g = s.b[mv >> 7 & 127] || mv >> 14 & 7 || mv >> 17 & 1 ? Math.max(0, VAL[s.b[mv >> 7 & 127] & 7] || (mv >> 17 & 1 ? 100 : 0)) + (mv >> 14 & 7 ? VAL[mv >> 14 & 7] - 100 : 0) : 0; make(s, mv); const o = legal(s); let r; if (!o.length) r = { v: -1e6 }; else { const mt = mate1(s); if (mt) r = { v: 1e5, m: mt, mt: true }; else { const th = threat(s); r = { v: th.v - g, m: th.m, th: th.v }; } } if (r.m && !r.mt) { const q = r.m >> 7 & 127; r.x = s.b[q] & 7 || 1; r.by = s.b[r.m & 127] & 7; } unmake(s); return r; };
+      const c = cost(m); if (c.v < 200) return null;
+      if (!legal(s).some((x) => x !== m && cost(x).v <= c.v - 200)) return null;
+      return { k: c.mt ? 'mate' : 'lose', m: c.m, x: c.x, by: c.by, full: c.th >= VAL[c.x || 1] };
+    }
+    function perft(s, d) { if (!d) return 1; let n = 0; for (const m of gen(s)) { if (make(s, m)) n += perft(s, d - 1); unmake(s); } return n; }
+    return { START, VAL, fromFen, replay, legal, make, unmake, uci, findUci, san, result, inCheck, think, see, explain, blunder, perft, sqName, sqOf, evaluate };
+  }
+  /* LOGIC END */
+
+  const E = Engine();
+
+  /* ================= i18n ================= */
+  const I18N = {
+    vi: {
+      title: 'Cờ vua', docTitle: 'Cờ Vua Gia Đình', undo: 'Đi lại', hint: 'Gợi ý', flip: 'Xoay bàn', newGame: 'Ván mới',
+      settings: 'Cài đặt', oppL: 'Đối thủ', levelL: 'Độ khó của máy', sideL: 'Bạn cầm quân', clockL: 'Đồng hồ mỗi bên (phút)', warnL: 'Cảnh báo khi sắp mất quân',
+      mode: { ai: 'Chơi với máy', pvp: '2 người' }, level: { 0: 'Dễ', 1: 'Vừa', 2: 'Khó' }, side: { 0: 'Trắng', 1: 'Đen' }, clock: { 0: 'Tắt', 5: '5', 10: '10', 15: '15' }, warn: { 1: 'Bật', 0: 'Tắt' },
+      you: 'Bạn', cpu: 'Máy', col: ['Trắng', 'Đen'], army: ['quân Trắng', 'quân Đen'], toMove: 'đến lượt', think: 'đang nghĩ…', check: 'đang bị chiếu!',
+      noMoves: 'Chưa có nước nào', pc: ['', 'Tốt', 'Mã', 'Tượng', 'Xe', 'Hậu', 'Vua'], empty: 'trống', board: 'Bàn cờ vua', pieceOf: '{p} {c}', wc: ['trắng', 'đen'],
+      hintThink: 'Đang tìm nước hay…', hintMove: 'Nên đi <b>{p}</b> từ {f} tới <b>{t}</b>: {r}.', hintCastle: 'Nên <b>nhập thành</b>: {r}.',
+      r: { mate: '<b>chiếu hết</b>, thắng ngay', matein: 'dẫn tới <b>chiếu hết</b> sau {n} nước của bạn', castle: 'Vua vào chỗ an toàn và Xe bắt đầu tham gia ván cờ', promo: 'Tốt được <b>phong cấp</b> thành {x}', take: 'ăn <b>{x}</b> mà không mất gì', win: 'ăn <b>{x}</b>, đổi quân có lời', trade: 'đổi quân lấy <b>{x}</b>, hai bên ngang nhau', save: 'cứu <b>{p}</b> đang bị {x} tấn công', fork: 'tấn công cùng lúc <b>{x} và {y}</b>', check: '<b>chiếu Vua</b>, buộc đối thủ phải đỡ', threat: 'dọa ăn <b>{x}</b> của đối thủ', dev: 'đưa {p} ra khỏi hàng cuối để tham gia ván cờ', center: 'chiếm <b>trung tâm</b> bàn cờ', good: 'máy tính thấy đây là nước tốt nhất lúc này' },
+      doIt: 'Đi nước này', self: 'Tôi tự đi', wLose: '<b>Khoan đã!</b> Nếu đi nước này, {by} ở {f} sẽ <b>ăn {x}</b> của bạn ở {t}{e}.', wFull: ' mà bạn không ăn lại được gì', wPart: ' và bạn bị thiệt khi đổi quân', wMate: '<b>Khoan đã!</b> Nếu đi nước này, đối thủ sẽ <b>chiếu hết</b> bạn ngay bằng {by} tới {t}.', other: 'Chọn nước khác', anyway: 'Vẫn đi',
+      promoT: 'Phong cấp cho Tốt', promoB: 'Chọn quân muốn đổi thành', winT: '{n} thắng rồi!', youWin: 'Bạn thắng rồi!', loseT: 'Máy thắng ván này!', drawT: 'Hòa cờ!',
+      end: { mate: 'Chiếu hết sau {m} nước.', stale: 'Hết nước đi mà Vua không bị chiếu.', bare: 'Không bên nào còn đủ quân để chiếu hết.', fifty: 'Đã 50 nước mỗi bên không ăn quân, không đi Tốt.', three: 'Thế cờ lặp lại 3 lần.', time: 'Hết giờ.', timedraw: 'Hết giờ, nhưng bên kia chỉ còn Vua.' }, cheer: 'Đừng buồn, thử lại nhé!', again: 'Chơi ván mới', look: 'Xem bàn cờ',
+      cfT: 'Bắt đầu ván mới?', cfB: 'Ván đang chơi sẽ bị bỏ.', cfY: 'Ván mới', cfN: 'Chơi tiếp', soundOn: 'Tắt âm thanh', soundOff: 'Bật âm thanh', help: 'Cách chơi', lang: 'Đổi ngôn ngữ', home: 'Về trang trò chơi', close: 'Đóng',
+      prev: '← Trước', next: 'Tiếp →', replay: '↻ Xem lại', done: 'Chơi thôi!',
+      t: ['Mục tiêu: <b>chiếu hết Vua</b> đối phương. Vua bị tấn công và không còn cách nào thoát là thua. Quân Trắng đi trước, mỗi lượt đi một quân.',
+        '<b>Tốt đi thẳng</b> 1 ô; nước đầu tiên được đi 2 ô. Tốt <b>ăn chéo</b> 1 ô phía trước và không bao giờ đi lùi.',
+        '<b>Xe</b> đi thẳng ngang, dọc bao nhiêu ô cũng được. <b>Tượng</b> đi chéo. Cả hai không nhảy qua quân khác.',
+        '<b>Hậu</b> mạnh nhất: đi thẳng và chéo, xa bao nhiêu cũng được. <b>Vua</b> đi mọi hướng nhưng mỗi lần 1 ô, và không được bước vào ô bị tấn công.',
+        '<b>Mã đi hình chữ L</b>: 2 ô thẳng rồi 1 ô ngang. Mã là quân duy nhất nhảy qua được đầu quân khác.',
+        'Vua bị tấn công gọi là <b>bị chiếu</b>, phải thoát ngay bằng 1 trong 3 cách: <b>chạy, che chắn, hoặc ăn quân đang chiếu</b>. Không có cách nào là chiếu hết.',
+        '<b>Nhập thành</b>: Vua đi 2 ô về phía Xe, Xe nhảy sang bên kia Vua. Cả hai phải chưa từng di chuyển, giữa chúng trống, Vua không bị chiếu và không đi qua ô bị tấn công. <b>Phong cấp</b>: Tốt tới hàng cuối được đổi thành quân khác, thường là Hậu.',
+        '<b>Bắt Tốt qua đường</b>: Tốt đối phương vừa đi 2 ô tới cạnh Tốt của bạn thì ngay lượt đó bạn được ăn chéo ra sau nó. <b>Hòa cờ</b>: hết nước đi mà không bị chiếu, thế cờ lặp 3 lần, hoặc hai bên không đủ quân chiếu hết.'],
+      s: { mate: 'Chiếu hết!', p1: 'Nước đầu: đi 2 ô', p2: 'Ăn chéo', rook: 'Xe đi thẳng', bish: 'Tượng đi chéo', queen: 'Hậu đi mọi hướng', king: 'Vua đi từng ô', kn: 'Mã nhảy chữ L', chk: 'Bị chiếu!', e1: 'Cách 1: Vua chạy', e2: 'Cách 2: che chắn', e3: 'Cách 3: ăn quân đang chiếu', cas: 'Nhập thành', pro: 'Phong cấp thành Hậu', ep1: 'Tốt đen vừa đi 2 ô', ep2: 'Bắt Tốt qua đường', st: 'Đen hết nước đi: hòa' },
+    },
+    en: {
+      title: 'Chess', docTitle: 'Family Chess', undo: 'Undo', hint: 'Hint', flip: 'Flip', newGame: 'New game',
+      settings: 'Settings', oppL: 'Opponent', levelL: 'Computer level', sideL: 'You play', clockL: 'Clock per side (minutes)', warnL: 'Warn before losing a piece',
+      mode: { ai: 'Computer', pvp: '2 players' }, level: { 0: 'Easy', 1: 'Medium', 2: 'Hard' }, side: { 0: 'White', 1: 'Black' }, clock: { 0: 'Off', 5: '5', 10: '10', 15: '15' }, warn: { 1: 'On', 0: 'Off' },
+      you: 'You', cpu: 'Computer', col: ['White', 'Black'], army: ['White', 'Black'], toMove: 'to move', think: 'thinking…', check: 'in check!',
+      noMoves: 'No moves yet', pc: ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'], empty: 'empty', board: 'Chess board', pieceOf: '{c} {p}', wc: ['white', 'black'],
+      hintThink: 'Looking for a good move…', hintMove: 'Move the <b>{p}</b> from {f} to <b>{t}</b>: {r}.', hintCastle: '<b>Castle</b> now: {r}.',
+      r: { mate: 'it is <b>checkmate</b>', matein: 'it leads to <b>checkmate</b> in {n} of your moves', castle: 'the king gets safe and the rook joins the game', promo: 'the pawn <b>promotes</b> to a {x}', take: 'it takes a <b>{x}</b> for free', win: 'it takes a <b>{x}</b> and comes out ahead', trade: 'it trades for a <b>{x}</b>, an even swap', save: 'it saves the <b>{p}</b>, which a {x} is attacking', fork: 'it attacks a <b>{x} and a {y}</b> at once', check: 'it gives <b>check</b>, which must be answered', threat: 'it threatens to take a <b>{x}</b>', dev: 'it brings the {p} off the back row and into the game', center: 'it takes space in the <b>center</b>', good: 'the computer rates it the best move right now' },
+      doIt: 'Play this move', self: "I'll choose", wLose: '<b>Wait!</b> After this move, the {by} on {f} can <b>take your {x}</b> on {t}{e}.', wFull: ' and you get nothing back', wPart: ', and you come out behind in the trade', wMate: '<b>Wait!</b> After this move, your opponent can <b>checkmate</b> you at once with the {by} on {t}.', other: 'Pick another move', anyway: 'Play it anyway',
+      promoT: 'Promote the pawn', promoB: 'Choose the new piece', winT: '{n} wins!', youWin: 'You win!', loseT: 'The computer wins this one!', drawT: "It's a draw!",
+      end: { mate: 'Checkmate in {m} moves.', stale: 'Stalemate: no legal move, and the king is not in check.', bare: 'Neither side has enough pieces left to checkmate.', fifty: '50 moves each without a capture or a pawn move.', three: 'The same position came up 3 times.', time: 'Out of time.', timedraw: 'Out of time, but the other side has only a king.' }, cheer: "Don't worry, try again!", again: 'New game', look: 'See the board',
+      cfT: 'Start a new game?', cfB: 'The current game will be lost.', cfY: 'New game', cfN: 'Keep playing', soundOn: 'Mute', soundOff: 'Unmute', help: 'How to play', lang: 'Change language', home: 'Back to all games', close: 'Close',
+      prev: '← Back', next: 'Next →', replay: '↻ Replay', done: "Let's play!",
+      t: ['Goal: <b>checkmate</b> the enemy king. A king that is attacked and cannot escape has lost. White moves first, one piece per turn.',
+        '<b>Pawns go straight</b> ahead 1 square, or 2 on their first move. They <b>capture diagonally</b> forward and never go back.',
+        'The <b>rook</b> goes any distance in a straight line. The <b>bishop</b> goes diagonally. Neither can jump over pieces.',
+        'The <b>queen</b> is the strongest: any distance, straight or diagonal. The <b>king</b> goes 1 square in any direction, never onto an attacked square.',
+        'The <b>knight moves in an L</b>: 2 squares straight, then 1 to the side. It is the only piece that can jump over others.',
+        'An attacked king is <b>in check</b> and must get out at once: <b>run, block, or take the attacker</b>. If none works, it is checkmate.',
+        '<b>Castling</b>: the king moves 2 squares toward a rook, which hops to its other side. Neither may have moved, the way must be clear, and the king may not be in check or cross an attacked square. <b>Promotion</b>: a pawn on the last row becomes another piece, usually a queen.',
+        '<b>En passant</b>: when an enemy pawn has just moved 2 squares and landed beside yours, you may take it diagonally, on that turn only. <b>Draws</b>: no legal move without check, the same position 3 times, or too few pieces to checkmate.'],
+      s: { mate: 'Checkmate!', p1: 'First move: 2 squares', p2: 'Captures diagonally', rook: 'Rook: straight lines', bish: 'Bishop: diagonals', queen: 'Queen: every direction', king: 'King: one square', kn: 'Knight: an L jump', chk: 'Check!', e1: '1: the king runs', e2: '2: block', e3: '3: take the attacker', cas: 'Castling', pro: 'Promoted to a queen', ep1: 'Black just moved 2 squares', ep2: 'En passant', st: 'Black has no move: draw' },
+    },
+    zh: {
+      title: '国际象棋', docTitle: '家庭国际象棋', undo: '悔棋', hint: '提示', flip: '翻转', newGame: '新局',
+      settings: '设置', oppL: '对手', levelL: '电脑难度', sideL: '你执', clockL: '每方用时（分钟）', warnL: '要丢子时提醒',
+      mode: { ai: '和电脑玩', pvp: '双人' }, level: { 0: '简单', 1: '中等', 2: '困难' }, side: { 0: '白棋', 1: '黑棋' }, clock: { 0: '关', 5: '5', 10: '10', 15: '15' }, warn: { 1: '开', 0: '关' },
+      you: '你', cpu: '电脑', col: ['白方', '黑方'], army: ['白棋', '黑棋'], toMove: '轮到', think: '思考中…', check: '被将军！',
+      noMoves: '还没有走棋', pc: ['', '兵', '马', '象', '车', '后', '王'], empty: '空', board: '国际象棋棋盘', pieceOf: '{c}{p}', wc: ['白', '黑'],
+      hintThink: '正在找好棋…', hintMove: '建议把 {f} 的<b>{p}</b>走到 <b>{t}</b>：{r}。', hintCastle: '建议<b>王车易位</b>：{r}。',
+      r: { mate: '<b>将死</b>，马上获胜', matein: '你再走 {n} 步可以<b>将死</b>对方', castle: '王更安全，车也能投入战斗', promo: '兵<b>升变</b>为{x}', take: '白吃一个<b>{x}</b>', win: '吃掉<b>{x}</b>，换子有赚', trade: '换掉对方的<b>{x}</b>，双方持平', save: '救出正被{x}攻击的<b>{p}</b>', fork: '同时攻击<b>{x}和{y}</b>', check: '<b>将军</b>，对方必须应对', threat: '威胁吃掉<b>{x}</b>', dev: '让{p}离开底线，投入战斗', center: '占领<b>中心</b>', good: '电脑认为这是现在最好的一步' },
+      doIt: '走这一步', self: '我自己走', wLose: '<b>等一下！</b>这样走，{f} 的{by}会<b>吃掉你</b>在 {t} 的<b>{x}</b>{e}。', wFull: '，而你什么也吃不回来', wPart: '，换子你会吃亏', wMate: '<b>等一下！</b>这样走，对方的{by}到 {t} 就能马上<b>将死</b>你。', other: '换一步', anyway: '还是走',
+      promoT: '兵升变', promoB: '选择要变成的棋子', winT: '{n}赢啦！', youWin: '你赢啦！', loseT: '这局电脑赢了！', drawT: '和棋！',
+      end: { mate: '{m} 步将死。', stale: '无子可动，但王没有被将军。', bare: '双方都没有足够的棋子将死对方。', fifty: '双方各走 50 步没有吃子也没有动兵。', three: '同一局面出现了 3 次。', time: '超时。', timedraw: '超时，但对方只剩下王。' }, cheer: '别难过，再试一次吧！', again: '再来一局', look: '看看棋盘',
+      cfT: '开始新的一局？', cfB: '当前这局会被放弃。', cfY: '新局', cfN: '继续玩', soundOn: '静音', soundOff: '打开声音', help: '玩法', lang: '切换语言', home: '返回游戏列表', close: '关闭',
+      prev: '← 上一步', next: '下一步 →', replay: '↻ 重播', done: '开始玩！',
+      t: ['目标：<b>将死</b>对方的王。王被攻击又无路可逃就输了。白棋先走，每次走一个子。',
+        '<b>兵直走</b> 1 格，第一步可以走 2 格。兵<b>斜着吃</b>前方 1 格，永远不能后退。',
+        '<b>车</b>横竖走，格数不限。<b>象</b>斜着走。两者都不能越过别的棋子。',
+        '<b>后</b>最强：横、竖、斜都能走，格数不限。<b>王</b>可以走任何方向，但每次 1 格，也不能走进被攻击的格子。',
+        '<b>马走 L 形</b>：直走 2 格再横走 1 格。只有马能跳过别的棋子。',
+        '王被攻击叫<b>被将军</b>，必须马上解除：<b>逃开、挡住，或吃掉将军的棋子</b>。都做不到就是将死。',
+        '<b>王车易位</b>：王向车的方向走 2 格，车跳到王的另一侧。两者都没动过、中间没有棋子，王没有被将军，也不经过被攻击的格子。<b>升变</b>：兵走到最后一排变成别的棋子，通常是后。',
+        '<b>吃过路兵</b>：对方的兵刚走 2 格停在你的兵旁边，你可以在这一回合斜着吃掉它。<b>和棋</b>：没被将军却无子可动、同一局面出现 3 次，或双方子力不足以将死。'],
+      s: { mate: '将死！', p1: '第一步：走 2 格', p2: '斜着吃', rook: '车走直线', bish: '象走斜线', queen: '后走所有方向', king: '王每次一格', kn: '马跳 L 形', chk: '将军！', e1: '方法 1：王逃开', e2: '方法 2：挡住', e3: '方法 3：吃掉它', cas: '王车易位', pro: '升变为后', ep1: '黑兵刚走 2 格', ep2: '吃过路兵', st: '黑棋无子可动：和棋' },
+    },
+  };
+  const LANGS = ['vi', 'en', 'zh'], LANG_LABEL = { vi: 'VI', en: 'EN', zh: '中' }, HTML_LANG = { vi: 'vi', en: 'en', zh: 'zh-Hans' };
+
+  /* ================= Pieces (drawn for this project, 48x48) ================= */
+  const BASE = '<path d="M11 43h26v-4a4 4 0 0 0-4-4H15a4 4 0 0 0-4 4z"/>';
+  const SHAPE = ['',
+    '<path d="M17 35c4-4 4-8 4-12h6c0 4 0 8 4 12z"/><circle cx="24" cy="14.5" r="6.5"/><rect x="17" y="20" width="14" height="4.5" rx="2.2"/>',
+    '<path d="M15 35c0-7 7-9 8-14-3 2.5-6 3.5-9 2.5L11 20c1-5 5-9 9-11l1-5 5 4.5c7 2 10 9 9 17-.4 4-1 7-1 9.500z"/><circle cx="20.5" cy="14.5" r="1.5" EYE/>',
+    '<path d="M18 35c3-3 4-6 4-9h4c0 3 1 6 4 9z"/><path d="M24 8c5 4 7 7.500 7 10.500 0 3-2 5-4 5h-6c-2 0-4-2-4-5 0-3 2-6.500 7-10.500z"/><circle cx="24" cy="6.5" r="2.5"/><rect x="16" y="22.5" width="16" height="4.5" rx="2.2"/><path d="M26.500 12.500l-4 6" CUT/>',
+    '<path d="M15 35l2-16h14l2 16z"/><path d="M13 8h5v4h4V8h4v4h4V8h5v9a2.500 2.500 0 0 1-2.500 2.500h-17A2.500 2.500 0 0 1 13 17z"/>',
+    '<path d="M16 35l-5-19 7.500 8 .5-12.500 5 11 5-11 .5 12.500 7.500-8-5 19z"/><circle cx="11" cy="14" r="2.5"/><circle cx="19" cy="9.5" r="2.5"/><circle cx="29" cy="9.5" r="2.5"/><circle cx="37" cy="14" r="2.5"/>',
+    '<path d="M22 4h4v4h4v4h-4v9h-4v-9h-4V8h4z"/><path d="M15 35c-5-5-6-10-4-14 3-4 9-3 13 3 4-6 10-7 13-3 2 4 1 9-4 14z"/>'];
+  function pcSvg(p, cls) {
+    const bl = p >> 3, ink = bl ? '#a9c4ea' : '#26437d';
+    const g = (SHAPE[p & 7] + BASE).replace('EYE', `fill="${ink}" stroke="none"`).replace('CUT', `fill="none" stroke="${ink}"`);
+    return `<svg class="${cls || ''}" viewBox="0 0 48 48" aria-hidden="true"><g fill="${bl ? '#1d2f5e' : '#fff'}" stroke="${bl ? '#0b1530' : '#26437d'}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${g}</g></svg>`;
+  }
+
+  /* ================= State ================= */
+  const KEY = 'co-vua-gia-dinh-v1';
+  const S = { lang: 'vi', sound: true, tutSeen: false, mode: 'ai', level: 0, side: 0, clock: 0, warn: 1, flip: false, moves: [], time: null, over: null };
+  let pos = E.fromFen(E.START), sans = [], lost = [[], []], legal = E.legal(pos), sel = -1, cursor = 0x64, note = null, thinking = false, token = 0;
+  const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
+  const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function fill(s, v) { for (const k in v || {}) s = s.split('{' + k + '}').join(v[k]); return s; }
+  function t(key, v) { const x = I18N[S.lang][key]; return typeof x === 'string' ? fill(x, v) : x; }
+  const pname = (ty) => t('pc')[ty];
+  const isAi = (c) => S.mode === 'ai' && c !== S.side;
+  const nameOf = (c) => (S.mode === 'ai' ? (c === S.side ? t('you') : t('cpu')) : t('col')[c]);
+  const flipped = () => (S.mode === 'ai' && S.side === 1) !== S.flip;
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ } }
+  function load() {
+    let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
+    if (!d || typeof d !== 'object') return;
+    if (LANGS.includes(d.lang)) S.lang = d.lang; S.sound = d.sound !== false; S.tutSeen = !!d.tutSeen; S.flip = !!d.flip; S.warn = d.warn === 0 ? 0 : 1;
+    if (d.mode === 'pvp') S.mode = 'pvp'; if ([0, 1, 2].includes(d.level)) S.level = d.level; if (d.side === 1) S.side = 1; if ([0, 5, 10, 15].includes(d.clock)) S.clock = d.clock;
+    if (Array.isArray(d.moves) && d.moves.every((u) => typeof u === 'string') && E.replay(d.moves)) {
+      S.moves = d.moves; if (Array.isArray(d.time) && d.time.length === 2 && d.time.every(Number.isFinite)) S.time = d.time;
+      if (d.over && typeof d.over.why === 'string') S.over = d.over;
+    }
+  }
+  // Rebuild everything derived from the move list.
+  function rebuild() {
+    pos = E.fromFen(E.START); sans = []; lost = [[], []];
+    for (const u of S.moves) { const m = E.findUci(pos, u), x = m >> 17 & 1 ? 1 : pos.b[m >> 7 & 127] & 7; if (x) lost[pos.turn ^ 1].push(x); sans.push(E.san(pos, m)); E.make(pos, m); }
+    legal = E.legal(pos);
+  }
+
+  /* ================= Audio ================= */
+  let actx = null;
+  function audio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } } if (actx && actx.state === 'suspended') { try { actx.resume(); } catch (e) { /* ignore */ } } return actx; }
+  const firstGesture = () => { audio(); window.removeEventListener('pointerdown', firstGesture); window.removeEventListener('keydown', firstGesture); };
+  window.addEventListener('pointerdown', firstGesture); window.addEventListener('keydown', firstGesture);
+  function tone(freq, when, dur, o = {}) {
+    const ctx = actx; if (!ctx || !S.sound) return; const t0 = ctx.currentTime + when, osc = ctx.createOscillator(), g = ctx.createGain(), v = o.vol == null ? 0.2 : o.vol;
+    osc.type = o.type || 'sine'; osc.frequency.setValueAtTime(freq, t0); if (o.slideTo) osc.frequency.exponentialRampToValueAtTime(o.slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); osc.connect(g); g.connect(ctx.destination); osc.start(t0); osc.stop(t0 + dur + 0.05);
+  }
+  const semi = (n) => 261.63 * Math.pow(2, n / 12);
+  function sfxMove(cap) { tone(cap ? 1500 : 1150, 0, 0.07, { type: 'triangle', slideTo: cap ? 700 : 800, vol: 0.16 }); tone(190, 0, 0.07, { vol: 0.14 }); if (cap) tone(2300, 0.05, 0.09, { type: 'triangle', slideTo: 1500, vol: 0.09 }); }
+  function sfxCheck() { tone(semi(19), 0.06, 0.12, { type: 'triangle', vol: 0.12 }); tone(semi(16), 0.17, 0.2, { type: 'triangle', vol: 0.12 }); }
+  function sfxBad() { tone(200, 0, 0.2, { type: 'triangle', slideTo: 150, vol: 0.14 }); }
+  function sfxBoom() { tone(150, 0, 0.35, { slideTo: 40, vol: 0.3 }); }
+  function melody(notes, u) { let tt = 0; for (const [n, l] of notes) { tone(semi(n), tt, l * u * 0.95, { type: 'triangle', vol: 0.2 }); tone(semi(n) * 2, tt, l * u * 0.6, { vol: 0.05 }); tt += l * u; } return tt; }
+  function sfxWin() { const e = melody([[7,1],[12,1],[16,1],[19,2],[16,1],[19,1],[24,2],[23,1],[21,1],[19,1],[21,1],[23,1],[24,3]], 0.18); [12, 16, 19, 24].forEach((n) => tone(semi(n), e, 1.1, { type: 'triangle', vol: 0.14 })); }
+  function sfxSoft() { melody([[16,1],[14,1],[12,2]], 0.2); }
+
+  /* ================= Fireworks ================= */
+  const fxC = $('#fx'), fx = { raf: 0, parts: [], ctx: null, w: 0, h: 0, start: 0, next: 0, on: false };
+  function fxSize() { const r = Math.min(window.devicePixelRatio || 1, 2); fx.w = innerWidth; fx.h = innerHeight; fxC.width = fx.w * r; fxC.height = fx.h * r; fx.ctx.setTransform(r, 0, 0, r, 0, 0); }
+  function fxFrame(now) {
+    if (!fx.on) return; const el = now - fx.start, c = fx.ctx;
+    if (el < (reduceMotion() ? 1200 : 4500) && now >= fx.next) { const x = fx.w * (0.15 + Math.random() * 0.7), y = fx.h * (0.12 + Math.random() * 0.45), hue = Math.random() * 360; for (let i = 0; i < 80; i++) { const a = Math.random() * 6.283, v = 1.5 + Math.random() * 4.5; fx.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 1, d: 0.008 + Math.random() * 0.01, c: `hsl(${(hue + Math.random() * 50) % 360},95%,${52 + Math.random() * 14}%)`, r: 1.5 + Math.random() * 1.8 }); } sfxBoom(); fx.next = now + (reduceMotion() ? 900 : 380 + Math.random() * 350); }
+    c.clearRect(0, 0, fx.w, fx.h);
+    fx.parts = fx.parts.filter((p) => { p.vy += 0.06; p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx; p.y += p.vy; p.l -= p.d; if (p.l <= 0) return false; c.globalAlpha = p.l; c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fill(); return true; });
+    c.globalAlpha = 1; if (el > 6200) { fxStop(); return; } fx.raf = requestAnimationFrame(fxFrame);
+  }
+  function fxStart() { fxStop(); fxC.hidden = false; fx.ctx = fxC.getContext('2d'); fxSize(); fx.parts = []; fx.on = true; fx.start = fx.next = performance.now(); fx.raf = requestAnimationFrame(fxFrame); }
+  function fxStop() { fx.on = false; cancelAnimationFrame(fx.raf); fxC.hidden = true; }
+  window.addEventListener('resize', () => { if (fx.on) fxSize(); });
+
+  /* ================= Computer player (Web Worker, with a main-thread fallback) ================= */
+  let worker = null;
+  function stopThinking() { token++; thinking = false; if (worker && worker.busy) { worker.terminate(); worker = null; } }
+  function ask(level, ms) {
+    const id = ++token, list = S.moves.slice();
+    return new Promise((done) => {
+      const direct = () => setTimeout(() => { if (id === token) done(E.think(list, level, Math.min(ms, 900))); }, 30);
+      if (!worker) { try { worker = new Worker(URL.createObjectURL(new Blob(['const E=(' + Engine.toString() + ')();onmessage=(e)=>postMessage({id:e.data.id,r:E.think(e.data.list,e.data.level,e.data.ms)});'], { type: 'text/javascript' }))); } catch (e) { worker = null; } }
+      if (!worker) { direct(); return; }
+      const w = worker; w.busy = true;
+      w.onmessage = (e) => { w.busy = false; if (e.data.id === token) done(e.data.r); };
+      w.onerror = () => { w.terminate(); if (worker === w) worker = null; if (id === token) direct(); };
+      w.postMessage({ id, list, level, ms });
+    });
+  }
+  async function maybeAi() {
+    if (S.over || !isAi(pos.turn) || !$('#tut').hidden) return;
+    thinking = true; render(); const t0 = Date.now(), want = ask(S.level, 1500), my = token, r = await want;
+    await sleep(Math.max(0, 450 - (Date.now() - t0))); if (my !== token || !r) return;
+    thinking = false; commit(r.move);
+  }
+
+  /* ================= Board ================= */
+  const boardEl = $('#board'), sqEl = [];
+  function buildBoard() {
+    boardEl.innerHTML = ''; const fl = flipped();
+    for (let i = 0; i < 64; i++) { const k = fl ? 63 - i : i, q = (k >> 3) * 16 + (k & 7), b = document.createElement('button'); b.type = 'button'; b.dataset.q = q; b.setAttribute('role', 'gridcell'); sqEl[q] = b; boardEl.appendChild(b); }
+    boardEl.dataset.flip = fl;
+  }
+  function arrowSvg(a, b, col) {
+    const fl = flipped(), xy = (q) => (fl ? [7.5 - (q & 7), 7.5 - (q >> 4)] : [(q & 7) + 0.5, (q >> 4) + 0.5]), [x1, y1] = xy(a), [x2, y2] = xy(b), L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, ex = x2 - ux * 0.35, ey = y2 - uy * 0.35;
+    return `<svg class="arrow" viewBox="0 0 8 8" aria-hidden="true"><path d="M${x1} ${y1}L${ex} ${ey}" stroke="${col}" stroke-width=".2" stroke-linecap="round" opacity=".9"/><path d="M${x2} ${y2}L${ex - uy * 0.28} ${ey + ux * 0.28}L${ex + uy * 0.28} ${ey - ux * 0.28}z" fill="${col}"/></svg>`;
+  }
+  const canPlay = () => !S.over && !thinking && !isAi(pos.turn);
+  function render() {
+    if (boardEl.dataset.flip !== String(flipped()) || !boardEl.children.length) buildBoard();
+    const fl = flipped(), last = S.moves.length ? S.moves[S.moves.length - 1] : '', lf = last ? E.sqOf(last.slice(0, 2)) : -1, lt = last ? E.sqOf(last.slice(2, 4)) : -1;
+    const chk = E.inCheck(pos) ? pos.k[pos.turn] : -1, tg = sel >= 0 ? legal.filter((m) => (m & 127) === sel) : [];
+    for (let i = 0; i < 64; i++) {
+      const q = (i >> 3) * 16 + (i & 7), el = sqEl[q], p = pos.b[q], cl = ['sq'];
+      if ((q >> 4) + q & 1) cl.push('d'); if (q === chk) cl.push('chk'); else if (q === sel) cl.push('sel'); else if (q === lf || q === lt) cl.push('last');
+      const mv = tg.find((m) => (m >> 7 & 127) === q); if (mv !== undefined) cl.push(p || mv >> 17 & 1 ? 'cp' : 'mv');
+      if (note && note.a !== undefined) { if (note.bad ? q === note.b : q === note.a || q === note.b) cl.push(note.bad ? 'danger' : 'goal'); }
+      el.className = cl.join(' '); el.tabIndex = q === cursor ? 0 : -1;
+      el.innerHTML = ((q & 7) === (fl ? 7 : 0) ? `<i class="r">${8 - (q >> 4)}</i>` : '') + (q >> 4 === (fl ? 0 : 7) ? `<i class="f">${'abcdefgh'[q & 7]}</i>` : '') + (p ? pcSvg(p, 'pc') : '');
+      el.setAttribute('aria-label', E.sqName(q) + ': ' + (p ? fill(t('pieceOf'), { p: pname(p & 7), c: t('wc')[p >> 3] }) : t('empty')));
+    }
+    const old = boardEl.querySelector('.arrow'); if (old) old.remove();
+    if (note && note.a !== undefined) boardEl.insertAdjacentHTML('beforeend', arrowSvg(note.a, note.b, note.bad ? '#e5484d' : '#ff8a3d'));
+    boardEl.setAttribute('aria-label', t('board'));
+    renderPlayers(); renderMoves();
+    $('#undoBtn').disabled = !S.moves.length || (S.mode === 'ai' && S.side === 1 && S.moves.length < 2);
+    $('#hintBtn').disabled = !canPlay();
+  }
+  const clockTxt = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  function renderPlayers() {
+    const mat = [0, 0]; for (let q = 0; q < 120; q++) if (!(q & 0x88) && pos.b[q] && (pos.b[q] & 7) < 6) mat[pos.b[q] >> 3] += [0, 1, 3, 3, 5, 9][pos.b[q] & 7];
+    const bot = flipped() ? 1 : 0;
+    for (const [id, c] of [['#pTop', bot ^ 1], ['#pBot', bot]]) {
+      const el = $(id), on = !S.over && pos.turn === c, chk = on && E.inCheck(pos), st = el.querySelector('.st');
+      el.classList.toggle('turn', on); el.querySelector('b').textContent = nameOf(c);
+      const info = S.mode === 'ai' ? (isAi(c) ? t('level')[S.level] + ' · ' : '') + t('army')[c] : '';
+      const act = on ? (isAi(c) ? t('think') : chk ? t('check') : t('toMove')) : '';
+      st.textContent = act || info; st.classList.toggle('chk', !!chk && !isAi(c));
+      const d = mat[c] - mat[c ^ 1]; el.querySelector('.cap').innerHTML = lost[c ^ 1].slice().sort((a, b) => a - b).map((x) => pcSvg(x | (c ^ 1) << 3)).join('') + (d > 0 ? `<em>+${d}</em>` : '');
+      const ck = el.querySelector('.clk'); ck.hidden = !(S.mode === 'pvp' && S.time); if (S.time) ck.textContent = clockTxt(S.time[c]);
+    }
+  }
+  function renderMoves() {
+    const el = $('#moves'); if (!sans.length) { el.innerHTML = `<span class="none">${t('noMoves')}</span>`; return; }
+    let h = ''; const n = sans.length - 1; for (let i = 0; i <= n; i += 2) h += `<div><span>${i / 2 + 1}.</span>` + [i, i + 1].map((k) => (k <= n ? `<span class="${k === n ? 'now' : ''}">${sans[k]}</span>` : '')).join('') + '</div>';
+    el.innerHTML = h; el.scrollLeft = el.scrollWidth; el.scrollTop = el.scrollHeight;
+  }
+
+  /* ================= Game flow ================= */
+  function slide(a, b, ms) {
+    const el = sqEl[b].querySelector('.pc'); if (!el || reduceMotion() || !el.animate) return; const A = sqEl[a].getBoundingClientRect(), B = sqEl[b].getBoundingClientRect();
+    sqEl[b].style.zIndex = 4; el.animate([{ transform: `translate(${A.left - B.left}px,${A.top - B.top}px)` }, { transform: 'none' }], { duration: ms, easing: 'ease-in-out' }).onfinish = () => { sqEl[b].style.zIndex = ''; };
+  }
+  function commit(m, dragged) {
+    const f = m & 127, to = m >> 7 & 127, cap = pos.b[to] || m >> 17 & 1;
+    clearNote(); sel = -1; S.moves.push(E.uci(m)); rebuild();
+    if (S.clock && S.mode === 'pvp' && !S.time) S.time = [S.clock * 60000, S.clock * 60000];
+    const why = E.result(pos); if (why) S.over = { why, win: why === 'mate' ? pos.turn ^ 1 : -1 };
+    render(); if (!dragged) slide(f, to, 200); if (m >> 17 & 2) slide(to > f ? to + 1 : to - 2, to > f ? to - 1 : to + 1, 240);
+    sfxMove(cap); if (E.inCheck(pos)) sfxCheck();
+    $('#live').textContent = nameOf(pos.turn ^ 1) + ': ' + sans[sans.length - 1]; save();
+    if (S.over) setTimeout(showResult, 700); else maybeAi();
+  }
+  async function tryMove(a, b, dragged) {
+    const c = legal.filter((m) => (m & 127) === a && (m >> 7 & 127) === b); if (!c.length) return false;
+    let m = c[0]; if (c.length > 1) { const pr = await pickPromo(); if (!pr || !canPlay()) { sel = -1; render(); return true; } m = c.find((x) => (x >> 14 & 7) === pr); }
+    const bl = S.warn ? E.blunder(pos, m) : null;
+    if (bl) {
+      const f = bl.m & 127, q = bl.m >> 7 & 127; E.make(pos, m); const by = pos.b[f] & 7; E.unmake(pos);
+      note = { bad: true, m, a: f, b: q, x: bl.x, by, full: bl.full, k: bl.k }; sel = a; sfxBad(); render(); showBubble(); return true;
+    }
+    commit(m, dragged); return true;
+  }
+  function clearNote() { if (note) { note = null; $('#bubble').hidden = true; $('#tools').hidden = false; } }
+  function showBubble() {
+    const n = note; if (!n) return; const el = $('#bubble'), A = $('#bubbleActs'); el.classList.toggle('bad', !!n.bad); A.innerHTML = '';
+    const add = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.addEventListener('click', fn); A.appendChild(b); };
+    let h;
+    if (n.wait) h = t('hintThink');
+    else if (n.bad) {
+      h = n.k === 'mate' ? t('wMate', { by: pname(n.by), t: E.sqName(n.b) }) : t('wLose', { by: pname(n.by), f: E.sqName(n.a), x: pname(n.x), t: E.sqName(n.b), e: t(n.full ? 'wFull' : 'wPart') });
+      add(t('other'), 'pri', () => { clearNote(); render(); }); add(t('anyway'), '', () => { const m = n.m; clearNote(); commit(m); });
+    } else {
+      const w = n.why, r = fill(t('r')[w.k], { p: pname(w.ty), x: pname(w.x || 0), y: pname(w.y || 0), n: w.n });
+      h = w.k === 'castle' ? t('hintCastle', { r }) : t('hintMove', { p: pname(w.ty), f: E.sqName(n.a), t: E.sqName(n.b), r });
+      add(t('doIt'), 'pri', () => { const m = n.m; clearNote(); commit(m); }); add(t('self'), '', () => { clearNote(); render(); });
+    }
+    $('#bubbleText').innerHTML = h; el.hidden = false; $('#tools').hidden = true;
+  }
+  async function hint() {
+    if (!canPlay()) return; sel = -1; clearNote(); note = { wait: true }; const mine = note; render(); showBubble();
+    const r = await ask(3, 1200); if (note !== mine || !r) return;
+    note = { m: r.move, a: r.move & 127, b: r.move >> 7 & 127, why: E.explain(pos, r.move, r.score) }; render(); showBubble();
+  }
+  function undo() {
+    if ($('#undoBtn').disabled) return; stopThinking(); clearNote(); fxStop(); sel = -1; S.over = null; S.moves.pop();
+    while (S.mode === 'ai' && S.moves.length && (S.moves.length & 1) !== S.side) S.moves.pop();
+    rebuild(); save(); render(); maybeAi();
+  }
+  function newGame() { stopThinking(); clearNote(); fxStop(); closeModal(); sel = -1; S.moves = []; S.over = null; S.time = S.mode === 'pvp' && S.clock ? [S.clock * 60000, S.clock * 60000] : null; rebuild(); save(); render(); maybeAi(); }
+  function askNew(then, no) { if (S.over || S.moves.length < (S.mode === 'ai' && S.side ? 2 : 1)) { then(); return; } showModal({ emoji: '♟️', title: t('cfT'), body: t('cfB'), acts: [[t('cfY'), 'pri', then], [t('cfN'), '', no]] }); }
+  function showResult() {
+    const o = S.over; if (!o) return; let title, emoji, body = t('end')[o.why].replace('{m}', Math.ceil(S.moves.length / 2));
+    if (o.win < 0) { emoji = '🤝'; title = t('drawT'); sfxSoft(); }
+    else if (isAi(o.win)) { emoji = '🤖'; title = t('loseT'); body += ' ' + t('cheer'); sfxSoft(); }
+    else { emoji = '🏆'; title = S.mode === 'ai' ? t('youWin') : t('winT', { n: nameOf(o.win) }); fxStart(); sfxWin(); }
+    showModal({ emoji, title, body, acts: [[t('again'), 'pri', newGame], [t('look'), '', fxStop]] });
+  }
+
+  /* ---------- Modal ---------- */
+  function showModal({ emoji, title, body, acts, promo }) {
+    $('#mEmoji').textContent = emoji || ''; $('#mTitle').textContent = title; $('#mBody').textContent = body; const A = $('#mActs'), P = $('#mPromo'); A.innerHTML = ''; P.innerHTML = ''; P.hidden = !promo;
+    const mk = (box, html, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html; b.addEventListener('click', () => { closeModal(); if (fn) fn(); }); box.appendChild(b); return b; };
+    if (promo) [5, 4, 3, 2].forEach((ty) => mk(P, pcSvg(ty | pos.turn << 3) + pname(ty), '', () => promo(ty)));
+    (acts || []).forEach(([l, c, f]) => mk(A, l, 'btn ' + (c || ''), f));
+    $('#modal').hidden = false; setTimeout(() => { const b = $('#modal button'); if (b) b.focus(); }, 30);
+  }
+  function closeModal() { $('#modal').hidden = true; }
+  const pickPromo = () => new Promise((r) => showModal({ title: t('promoT'), body: t('promoB'), promo: r, acts: [[t('close'), '', () => r(0)]] }));
+
+  /* ---------- Settings ---------- */
+  const OPTS = { mode: ['ai', 'pvp'], level: [0, 1, 2], side: [0, 1], clock: [0, 5, 10, 15], warn: [1, 0] };
+  function renderSettings() {
+    $$('.seg').forEach((g) => { const k = g.dataset.set; g.innerHTML = OPTS[k].map((v) => `<button type="button" data-v="${v}" aria-pressed="${String(S[k]) === String(v)}">${t(k)[v]}</button>`).join(''); });
+    $$('#settings .ai').forEach((e) => { e.hidden = S.mode !== 'ai'; }); $$('#settings .pvp').forEach((e) => { e.hidden = S.mode !== 'pvp'; }); $('.quick [data-set="level"]').hidden = S.mode !== 'ai';
+  }
+  function setOpt(k, raw) {
+    const v = k === 'mode' ? raw : +raw; if (S[k] === v) return;
+    if (k === 'level' || k === 'warn') { S[k] = v; save(); renderSettings(); render(); return; }
+    askNew(() => { S[k] = v; S.flip = false; renderSettings(); newGame(); });
+  }
+  function applyLang() {
+    document.documentElement.lang = HTML_LANG[S.lang]; document.title = t('docTitle'); $$('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+    $('#logoPc').innerHTML = pcSvg(10); $('#langBtn').textContent = LANG_LABEL[S.lang]; $('#soundBtn').textContent = S.sound ? '🔊' : '🔇';
+    for (const [id, k] of [['#langBtn', 'lang'], ['#soundBtn', S.sound ? 'soundOn' : 'soundOff'], ['#helpBtn', 'help'], ['#setBtn', 'settings'], ['#homeLink', 'home'], ['#tutClose', 'close'], ['#setClose', 'close']]) { $(id).title = t(k); $(id).setAttribute('aria-label', t(k)); }
+    $('#foot').textContent = 'Father_AI · v' + APP_VERSION; renderSettings(); render(); if (note) showBubble(); if (!$('#tut').hidden) renderTut();
+  }
+
+  /* ================= Tutorial ================= */
+  const mini = {
+    n: 5, ps: {},
+    scene(n, list) { // list: {id: [piece, row, col]}
+      this.n = n; const el = $('#mini'); let g = ''; for (let i = 0; i < n * n; i++) g += `<div class="sq${(Math.floor(i / n) + i % n) & 1 ? ' d' : ''}"></div>`;
+      el.innerHTML = `<div class="grid" style="grid-template-columns:repeat(${n},1fr)">${g}</div>`; this.ps = {};
+      for (const id in list) { const [p, r, c] = list[id], d = document.createElement('div'); d.className = 'mp'; d.style.cssText = `width:${100 / n}%;height:${100 / n}%;left:${c * 100 / n}%;top:${r * 100 / n}%`; d.innerHTML = pcSvg(p); el.appendChild(d); this.ps[id] = d; }
+    },
+    mark(cls, cells) { const sq = $$('#mini .sq'); sq.forEach((e) => e.classList.remove('mv', 'cp', 'goal', 'danger', 'chk')); (cells || []).forEach(([r, c]) => sq[r * this.n + c].classList.add(cls)); },
+    to(id, r, c) { const d = this.ps[id]; d.style.zIndex = 3; d.style.left = c * 100 / this.n + '%'; d.style.top = r * 100 / this.n + '%'; }, gone(id) { this.ps[id].style.opacity = 0; }, morph(id, p) { this.ps[id].innerHTML = pcSvg(p); },
+  };
+  const LESSONS = [
+    async (A) => { mini.scene(5, { k: [14, 0, 2], r1: [4, 1, 0], r2: [4, 4, 4], K: [6, 4, 1] }); await A.w(900); await A.go('r2', 0, 4); mini.mark('chk', [[0, 2]]); A.say('mate'); await A.w(1500); },
+    async (A) => { mini.scene(6, { p: [1, 4, 1], n: [10, 1, 2] }); A.say('p1'); mini.mark('mv', [[3, 1], [2, 1]]); await A.w(1100); await A.go('p', 2, 1); A.say('p2'); mini.mark('cp', [[1, 2]]); await A.w(1000); await A.go('p', 1, 2, 'n'); },
+    async (A) => { mini.scene(5, { r: [4, 4, 0], b: [3, 4, 1] }); A.say('rook'); await A.w(700); await A.go('r', 1, 0); await A.go('r', 1, 4); await A.w(400); A.say('bish'); await A.w(500); await A.go('b', 2, 3); await A.go('b', 0, 1); },
+    async (A) => { mini.scene(5, { q: [5, 4, 0], k: [6, 3, 3] }); A.say('queen'); await A.w(700); await A.go('q', 0, 4); await A.go('q', 0, 1); await A.go('q', 3, 1); await A.w(400); A.say('king'); await A.w(500); await A.go('k', 2, 3); await A.go('k', 1, 4); await A.go('k', 1, 3); },
+    async (A) => { mini.scene(5, { n: [2, 3, 1], p: [9, 2, 1] }); A.say('kn'); mini.mark('mv', [[1, 0], [1, 2], [2, 3], [4, 3]]); await A.w(1200); await A.go('n', 1, 1); await A.go('n', 1, 2); mini.mark('mv', [[3, 1], [3, 3], [0, 0], [2, 0], [0, 4], [2, 4]]); await A.w(900); await A.go('n', 3, 2); await A.go('n', 3, 3); },
+    async (A) => {
+      const sc = () => { mini.scene(5, { K: [6, 4, 2], r: [12, 0, 2], B: [3, 4, 4], R: [4, 0, 0] }); mini.mark('chk', [[4, 2]]); };
+      sc(); A.say('chk'); await A.w(1300); A.say('e1'); await A.w(400); await A.go('K', 4, 1); await A.w(900); sc(); A.say('e2'); await A.w(700); await A.go('B', 2, 2); await A.w(900); sc(); A.say('e3'); await A.w(700); await A.go('R', 0, 2, 'r'); await A.w(500);
+    },
+    async (A) => {
+      mini.scene(8, { K: [6, 7, 4], R: [4, 7, 7], a: [1, 6, 5], b: [1, 6, 6], c: [1, 6, 7] }); A.say('cas'); await A.w(1000); mini.to('K', 7, 6); await A.go('R', 7, 5); await A.w(1300);
+      mini.scene(8, { K: [6, 7, 6], p: [1, 1, 2], k: [14, 3, 6] }); await A.w(800); await A.go('p', 0, 2); mini.morph('p', 5); A.say('pro'); await A.w(1300);
+    },
+    async (A) => {
+      mini.scene(6, { p: [1, 3, 1], q: [9, 1, 2] }); await A.w(800); await A.go('q', 3, 2); A.say('ep1'); await A.w(900); A.say('ep2'); await A.go('p', 2, 2, 'q'); await A.w(1300);
+      mini.scene(5, { k: [14, 0, 0], Q: [5, 2, 4], K: [6, 4, 3] }); await A.w(700); await A.go('Q', 1, 3); mini.mark('danger', [[0, 1], [1, 0], [1, 1]]); A.say('st'); await A.w(1800);
+    },
+  ];
+  const tut = { i: 0, tok: 0, seen: new Set() };
+  async function tutPlay() {
+    const my = ++tut.tok, live = () => my === tut.tok && !$('#tut').hidden;
+    const A = { say: (k) => { $('#tutSay').textContent = k ? t('s')[k] : ''; }, w: async (ms) => { await sleep(ms); if (!live()) throw 0; }, go: async (id, r, c, take) => { mini.mark(); mini.to(id, r, c); await sleep(460); if (!live()) throw 0; if (take) mini.gone(take); sfxMove(take); await A.w(260); } };
+    A.say(''); try { await LESSONS[tut.i](A); await A.w(1500); tutPlay(); } catch (e) { if (e !== 0) throw e; }
+  }
+  function renderTut() { $('#tutNote').innerHTML = t('t')[tut.i]; $('#tutDots').innerHTML = LESSONS.map((_, i) => `<i class="${i === tut.i ? 'on' : tut.seen.has(i) ? 'seen' : ''}"></i>`).join(''); $('#tutPrev').disabled = !tut.i; $('#tutNext').textContent = t(tut.i === LESSONS.length - 1 ? 'done' : 'next'); }
+  function tutGo(i) { if (i < 0) return; if (i >= LESSONS.length) { closeTut(); return; } tut.seen.add(tut.i); tut.i = i; renderTut(); tutPlay(); }
+  function openTut() { stopThinking(); clearNote(); tut.i = 0; tut.seen.clear(); $('#tut').hidden = false; renderTut(); render(); tutPlay(); setTimeout(() => $('#tutNext').focus(), 30); }
+  function closeTut() { tut.tok++; $('#tut').hidden = true; S.tutSeen = true; save(); render(); maybeAi(); }
+
+  /* ================= Input ================= */
+  function tap(q) {
+    if (!canPlay()) return; cursor = q; const p = pos.b[q];
+    if (note) { clearNote(); if (sel === q) sel = -1; }
+    if (sel >= 0 && sel !== q && legal.some((m) => (m & 127) === sel && (m >> 7 & 127) === q)) { tryMove(sel, q); return; }
+    sel = p && p >> 3 === pos.turn && q !== sel ? q : -1; render();
+  }
+  let dr = null;
+  function squareAt(x, y) { const r = boardEl.getBoundingClientRect(); let c = Math.floor((x - r.left) / r.width * 8), w = Math.floor((y - r.top) / r.height * 8); if (c < 0 || c > 7 || w < 0 || w > 7) return -1; if (flipped()) { c = 7 - c; w = 7 - w; } return w * 16 + c; }
+  function endDrag() { if (dr && dr.el) { dr.el.style.transform = ''; dr.el.classList.remove('held'); } boardEl.classList.remove('drag'); if (dr) sqEl[dr.q].style.zIndex = ''; $$('.sq.over').forEach((e) => e.classList.remove('over')); dr = null; }
+  boardEl.addEventListener('pointerdown', (e) => { if (e.button || dr) return; const q = squareAt(e.clientX, e.clientY); if (q < 0) return; dr = { id: e.pointerId, q, x: e.clientX, y: e.clientY, on: false }; });
+  window.addEventListener('pointermove', (e) => {
+    if (!dr || e.pointerId !== dr.id) return; const dx = e.clientX - dr.x, dy = e.clientY - dr.y;
+    if (!dr.on) { const p = pos.b[dr.q]; if (Math.hypot(dx, dy) < 7 || !canPlay() || !p || p >> 3 !== pos.turn) return; clearNote(); sel = dr.q; render(); dr.on = true; dr.el = sqEl[dr.q].querySelector('.pc'); dr.el.classList.add('held'); boardEl.classList.add('drag'); sqEl[dr.q].style.zIndex = 5; }
+    dr.el.style.transform = `translate(${dx}px,${dy}px) scale(1.15)`; const q = squareAt(e.clientX, e.clientY); $$('.sq.over').forEach((x) => x.classList.remove('over')); if (q >= 0 && legal.some((m) => (m & 127) === dr.q && (m >> 7 & 127) === q)) sqEl[q].classList.add('over');
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (!dr || e.pointerId !== dr.id) return; const { q, on } = dr, to = squareAt(e.clientX, e.clientY); endDrag();
+    if (!on) { if (to === q) tap(q); return; }
+    if (!canPlay()) { render(); return; }
+    tryMove(q, to, true).then((ok) => { if (!ok) render(); });
+  });
+  window.addEventListener('pointercancel', () => { if (dr) { endDrag(); render(); } });
+  boardEl.addEventListener('click', (e) => { if (e.detail === 0) { const b = e.target.closest('.sq'); if (b) tap(+b.dataset.q); } }); // keyboard + assistive tech
+
+  function wire() {
+    $('#undoBtn').addEventListener('click', undo); $('#hintBtn').addEventListener('click', hint); $('#newBtn').addEventListener('click', () => askNew(newGame));
+    $('#flipBtn').addEventListener('click', () => { S.flip = !S.flip; save(); render(); });
+    $('#langBtn').addEventListener('click', () => { S.lang = LANGS[(LANGS.indexOf(S.lang) + 1) % 3]; save(); applyLang(); });
+    $('#soundBtn').addEventListener('click', () => { S.sound = !S.sound; audio(); save(); applyLang(); });
+    $('#setBtn').addEventListener('click', () => { $('#settings').hidden = false; $('#setClose').focus(); }); $('#setClose').addEventListener('click', () => { $('#settings').hidden = true; });
+    $('#settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('#settings').hidden = true; });
+    $$('.seg').forEach((g) => g.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setOpt(g.dataset.set, b.dataset.v); }));
+    $('#helpBtn').addEventListener('click', openTut); $('#tutClose').addEventListener('click', closeTut); $('#tutShade').addEventListener('click', closeTut);
+    $('#tutPrev').addEventListener('click', () => tutGo(tut.i - 1)); $('#tutNext').addEventListener('click', () => tutGo(tut.i + 1)); $('#tutReplay').addEventListener('click', tutPlay);
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || !$('#modal').hidden) return; const k = e.key;
+      if (!$('#tut').hidden) { if (k === 'Escape') closeTut(); else if (k === 'ArrowRight') tutGo(Math.min(tut.i + 1, LESSONS.length - 1)); else if (k === 'ArrowLeft') tutGo(tut.i - 1); return; }
+      if (!$('#settings').hidden) { if (k === 'Escape') $('#settings').hidden = true; return; }
+      const d = { ArrowUp: -16, ArrowDown: 16, ArrowLeft: -1, ArrowRight: 1 }[k];
+      if (d) { e.preventDefault(); const n = cursor + (flipped() ? -d : d); if (!(n & 0x88)) cursor = n; render(); sqEl[cursor].focus(); return; }
+      if (k === 'Escape') { clearNote(); sel = -1; render(); } else if (k === 'h' || k === 'H') hint(); else if (k === 'u' || k === 'U') undo();
+    });
+    // Clock: only for two players, starts after White's first move, pauses while the page is hidden or a dialog is open.
+    let prev = Date.now();
+    setInterval(() => {
+      const now = Date.now(), dt = Math.min(now - prev, 1000); prev = now;
+      if (S.mode !== 'pvp' || !S.time || S.over || !S.moves.length || document.hidden || !$('#tut').hidden || !$('#settings').hidden) return;
+      const c = pos.turn; S.time[c] -= dt;
+      if (S.time[c] <= 0) { S.time[c] = 0; let alone = true; for (let q = 0; q < 120; q++) if (!(q & 0x88) && pos.b[q] && pos.b[q] >> 3 !== c && (pos.b[q] & 7) !== 6) alone = false; S.over = alone ? { why: 'timedraw', win: -1 } : { why: 'time', win: c ^ 1 }; clearNote(); closeModal(); sel = -1; save(); render(); showResult(); return; }
+      renderPlayers(); if (Math.floor(now / 5000) !== Math.floor((now - dt) / 5000)) save();
+    }, 250);
+  }
+  load(); if (/github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)) $('#homeLink').hidden = false;
+  rebuild(); wire(); applyLang(); if (!S.tutSeen) openTut(); else maybeAi();
+})();
+</script>

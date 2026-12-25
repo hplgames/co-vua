@@ -1,0 +1,16 @@
+# Cờ Vua
+
+Trò chơi cờ vua cho cả nhà, chơi ngay trên trình duyệt máy tính hoặc điện thoại.
+
+- Luật đầy đủ: nhập thành, bắt Tốt qua đường, phong cấp, chiếu hết và các kiểu hòa cờ
+- Chơi với máy (Dễ, Vừa, Khó) hoặc 2 người chung máy, có đồng hồ tùy chọn
+- Chạm hoặc kéo thả quân; hiện các ô đi được
+- Gợi ý có giải thích, cảnh báo trước khi đi nước mất quân, đi lại
+- Hướng dẫn cách chơi bằng hình động, 8 bước
+- Tiếng Việt / English / 中文
+
+Chơi tại https://hplgames.github.io/co-vua/. Các trò chơi khác của cả nhà: https://hplgames.github.io/
+
+Toàn bộ game nằm trong một file `index.html`, không cần cài đặt.
+
+Father_AI
