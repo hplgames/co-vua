@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cờ Vua Gia Đình</title>
-<meta name="claude:search" content="A family chess game (cờ vua, 国际象棋) with full standard rules. Play the computer at easy, medium or hard, or two players on one device with an optional clock. Has explained hints, a warning before losing a piece, an animated tutorial and undo. Blue-and-white porcelain look. Vietnamese, English and Chinese.">
+<meta name="claude:search" content="A family chess game (cờ vua, 国际象棋) with full standard rules. Play the computer at easy, medium or hard, or two players on one device, with chess clocks from 1 minute to 90 minutes and added seconds. After a game, a review grades every move with a graph and better moves. Has explained hints, a warning before losing a piece, an animated tutorial and undo. Blue-and-white porcelain look. Vietnamese, English and Chinese.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -37,19 +37,21 @@
 
   .play { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
   .side { display: contents; }
-  .quick { display: none; }
-  .pl { display: flex; align-items: center; gap: 8px; background: var(--soft); border-radius: 14px; padding: 4px 10px; border: 2px solid transparent; min-height: 42px; min-width: 0; }
+  .pl { display: flex; align-items: center; gap: 8px; background: var(--soft); border-radius: 14px; padding: 3px 4px 3px 8px; border: 2px solid transparent; min-height: 48px; min-width: 0; }
   .pl.turn { border-color: var(--navy); background: var(--card); }
+  .ava { width: 34px; height: 34px; border-radius: 11px; background: #cfddf0; display: grid; place-items: center; flex: none; } .ava svg { width: 30px; height: 30px; }
+  .who { flex: 1; min-width: 0; line-height: 1.1; } .who > div { display: flex; align-items: baseline; gap: 6px; }
   .pl b { font-size: 16px; white-space: nowrap; }
   .pl .st { color: var(--muted); font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pl .st.chk { color: var(--bad-dark); }
-  .pl .cap { margin-left: auto; display: flex; align-items: center; flex: none; }
-  .pl .cap svg { width: 20px; height: 20px; margin-left: -9px; }
-  .pl .cap em { font-style: normal; font-weight: 800; font-size: 14px; margin-left: 4px; }
-  .pl .clk { font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; background: var(--navy); color: #fff; border-radius: 9px; padding: 0 8px; }
-  #pTop { order: 1; } .frame { order: 2; } #pBot { order: 3; } #moves { order: 4; } #bubble { order: 5; } #tools { order: 6; }
+  .pl .cap { display: flex; align-items: center; height: 18px; font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; }
+  .pl .cap svg { width: 17px; height: 17px; margin-right: -6px; flex: none; }
+  .pl .cap em { font-style: normal; font-weight: 800; font-size: 13px; margin-left: 11px; color: var(--navy); }
+  .pl .clk { font-weight: 800; font-size: 25px; line-height: 38px; font-variant-numeric: tabular-nums; min-width: 88px; text-align: center; background: #d3dfee; color: #4e6188; border-radius: 11px; padding: 2px 8px 0; flex: none; }
+  .pl.turn .clk { background: var(--navy); color: #fff; } .pl.turn .clk.low { background: var(--bad-dark); }
+  #pTop { order: 1; } .frame { order: 2; } #pBot { order: 3; } #moves { order: 4; } #bubble { order: 5; } #tools, #navBar { order: 6; }
 
-  .frame { background: var(--navy); border-radius: 14px; padding: 6px; box-shadow: 0 8px 18px #1d2f5e40; width: 100%; width: min(100%, calc(100dvh - 330px)); min-width: min(100%, 280px); margin: 0 auto; }
+  .frame { background: var(--navy); border-radius: 14px; padding: 6px; box-shadow: 0 8px 18px #1d2f5e40; width: 100%; width: min(100%, calc(100dvh - 342px)); min-width: min(100%, 280px); margin: 0 auto; }
   .board { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 8px; overflow: hidden; position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
   .board.drag { overflow: visible; }
   .sq { aspect-ratio: 1; position: relative; background: var(--glaze); border: 0; padding: 0; margin: 0; min-width: 0; border-radius: 0; }
@@ -71,14 +73,20 @@
 
   .moves { background: var(--soft); border-radius: 12px; padding: 5px 10px; font-size: 14px; font-weight: 600; min-height: 31px; display: flex; gap: 10px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
   .moves::-webkit-scrollbar { display: none; }
-  .moves div { display: flex; gap: 5px; flex: none; }
-  .moves div span:first-child, .moves .none { color: var(--muted); }
-  .moves .now { background: var(--last); border-radius: 6px; padding: 0 5px; }
+  .moves div { display: flex; gap: 2px; flex: none; align-items: center; }
+  .moves div span, .moves .none { color: var(--muted); }
+  .moves button { border: 0; background: none; font-weight: 600; font-size: inherit; line-height: 1.3; border-radius: 6px; padding: 0 5px; }
+  .moves button.now { background: var(--last); }
 
   .tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .tool { border: 0; background: var(--card); border-radius: 14px; padding: 5px 2px 4px; text-align: center; font-weight: 600; font-size: 12.5px; line-height: 1.15; box-shadow: 0 2px 0 var(--shadow); min-height: 52px; }
   .tool em { font-style: normal; display: block; font-size: 19px; line-height: 1.15; }
   .tool:disabled { opacity: .4; cursor: default; }
+  .dk { display: none; }
+  #navBar { display: grid; gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.7fr); } #navBar button { min-height: 52px; }
+  .nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .nav button, #navBar button { border: 0; border-radius: 13px; background: var(--card); min-height: 44px; font-size: 18px; font-weight: 800; box-shadow: 0 2px 0 var(--shadow); padding: 2px; } #navBar button.live { font-size: 15px; background: var(--navy); color: #fff; }
+  .nav button:disabled, #navBar button:disabled { opacity: .4; cursor: default; }
   .foot { text-align: center; font-size: 12px; color: var(--muted); }
 
   .bubble { background: var(--card); color: var(--ink); border-radius: 16px; padding: 10px 12px; border: 2px solid var(--hint); font-size: 15px; line-height: 1.4; }
@@ -92,17 +100,52 @@
   .seg button { border: 0; background: none; border-radius: 9px; min-height: 36px; font-weight: 700; font-size: 14px; color: var(--muted); padding: 2px 4px; }
   .seg button[aria-pressed="true"] { background: var(--navy); color: #fff; }
 
+  /* Sheets: rise from the bottom on a phone */
+  .lowwrap { position: fixed; inset: 0; background: #0f1b3b80; z-index: 45; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { background: var(--card); color: var(--ink); width: 100%; max-width: 540px; max-height: 100%; overflow-y: auto; scrollbar-width: thin; border-radius: 24px 24px 0 0; padding: 14px 16px max(16px, env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; }
+  .sheet h2, .rhead h2 { margin: 0; font-size: 22px; line-height: 1.1; flex: 1; } .shead { display: flex; align-items: center; }
+  .lab { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .opp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .opp button, .tc button { border: 2px solid #dfe8f3; background: #fff; border-radius: 16px; font-weight: 700; font-size: 15px; line-height: 1.15; padding: 7px 4px 6px; }
+  .opp small { display: block; font-weight: 500; font-size: 12.5px; color: var(--muted); } .opp svg { width: 44px; height: 33px; display: block; margin: 0 auto 2px; }
+  .tc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .tc button { background: var(--glaze); border-radius: 12px; min-height: 40px; padding: 2px; }
+  .opp button[aria-pressed="true"], .tc button[aria-pressed="true"] { border-color: var(--navy); background: var(--navy); color: #fff; } .opp button[aria-pressed="true"] small { color: #cfddf0; }
+  .tip { font-size: 13px; color: var(--muted); margin: 5px 0 0; line-height: 1.3; min-height: 17px; } .tip.warnt { color: var(--bad-dark); font-weight: 600; margin: 0; text-align: center; }
+  .cust { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; } .step { display: flex; align-items: center; background: #e9eff7; border-radius: 12px; } .step button { border: 0; background: none; width: 40px; height: 40px; font-size: 22px; font-weight: 800; flex: none; } .step span { flex: 1; text-align: center; font-weight: 700; font-size: 14px; line-height: 1.1; }
+  .big { border: 0; border-radius: 15px; background: var(--hint); color: var(--ink); font-weight: 800; font-size: 18px; min-height: 50px; box-shadow: 0 3px 0 var(--hint-dark); width: 100%; }
+  .go { position: sticky; bottom: 0; background: var(--card); padding-bottom: 3px; }
+  .menu { gap: 2px; } .menu button.it { border: 0; background: none; text-align: left; font-weight: 700; font-size: 17px; min-height: 46px; border-radius: 12px; padding: 4px 10px; display: flex; gap: 12px; align-items: center; } .menu .it em { font-style: normal; width: 26px; text-align: center; font-size: 20px; } .menu .it:disabled { opacity: .4; } .menu .red { color: var(--bad-dark); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; } .stats div { background: #e9f0f8; border-radius: 13px; padding: 7px 4px; font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.2; } .stats b { display: block; font-size: 23px; line-height: 1.15; color: var(--navy); }
+
+  /* Game review */
+  #review { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; } .rside { display: contents; }
+  .rhead { display: flex; align-items: center; gap: 8px; order: 1; } .rhead h2 { font-size: 19px; } .rhead span { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .rvb { order: 2; display: flex; gap: 6px; justify-content: center; } .rvb .frame { order: 0; margin: 0; width: min(calc(100% - 21px), calc(100dvh - 366px)); min-width: min(calc(100% - 21px), 240px); }
+  .ev { width: 15px; border-radius: 8px; background: var(--navy); overflow: hidden; display: flex; align-items: flex-end; flex: none; } .ev.fl { align-items: flex-start; } .ev i { display: block; width: 100%; background: #fff; transition: height .3s; }
+  .graph { order: 3; background: var(--navy); border-radius: 12px; display: block; width: 100%; height: 66px; cursor: pointer; flex: none; }
+  .coach { order: 4; background: var(--card); color: var(--ink); border-radius: 14px; padding: 7px 11px; display: flex; gap: 10px; align-items: center; min-height: 74px; font-size: 14.5px; line-height: 1.3; }
+  #rvNav { order: 6; } #rvList, #rvCount { display: none; }
+  .tag { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 17px; line-height: 1; color: #fff; font-style: normal; background: #8794ad; } .board .tag { position: absolute; width: 21px; height: 21px; font-size: 12px; z-index: 4; border: 2px solid #fff; transform: translate(-60%, -40%); }
+  .t-top { background: #1f7f69; } .t-good { background: #44689a; } .t-meh { background: #f0bd32; color: #3d2d00; } .t-bad { background: #bf5615; } .t-worst { background: #b92c31; }
+  #rvBoard { touch-action: auto; } .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; background: #c9d3e2; } .dot.t-top { background: #1f7f69; } .dot.t-good { background: #44689a; } .dot.t-meh { background: #f0bd32; } .dot.t-bad { background: #bf5615; } .dot.t-worst { background: #b92c31; }
+
   @media (min-width: 900px) and (min-height: 600px) {
     body { padding-block: 16px; }
     .app { max-width: 1040px; gap: 12px; min-height: calc(100dvh - 32px); }
-    .play { display: grid; grid-template-columns: auto minmax(320px, 420px); gap: 28px; justify-content: center; align-content: center; align-items: stretch; }
-    .play > .frame { width: min(600px, calc(100dvh - 120px)); align-self: start; order: -1; }
-    .side { display: flex; flex-direction: column; gap: 10px; min-height: 0; height: min(600px, calc(100dvh - 120px)); }
-    .quick { display: grid; gap: 8px; order: 0; }
-    #moves { order: 2; flex: 1 1 0; min-height: 60px; display: block; overflow-y: auto; font-size: 16px; padding: 10px 14px; white-space: normal; scrollbar-width: thin; }
-    .moves div { display: grid; grid-template-columns: 36px 1fr 1fr; padding: 1px 0; } .moves .now { justify-self: start; }
-    #bubble { order: 3; } #pBot { order: 4; } #tools { order: 5; }
+    .play, #review { --h: min(600px, calc(100dvh - 120px)); display: grid; grid-template-columns: auto minmax(320px, 420px); gap: 28px; justify-content: center; align-content: center; align-items: stretch; }
+    .play > .frame { width: var(--h); align-self: start; order: -1; }
+    .side, .rside { display: flex; flex-direction: column; gap: 9px; min-height: 0; height: var(--h); position: relative; }
+    .pl { min-height: 60px; padding: 5px 8px 5px 12px; } .pl .clk { font-size: 32px; line-height: 44px; min-width: 118px; } .ava { width: 42px; height: 42px; } .ava svg { width: 38px; height: 38px; } .pl b { font-size: 18px; }
+    .moves { flex: 1 1 0; min-height: 60px; display: block; overflow-y: auto; font-size: 16px; padding: 8px 14px; white-space: normal; scrollbar-width: thin; background: var(--card); } #moves { order: 2; }
+    .moves div { display: grid; grid-template-columns: 34px 1fr 1fr; padding: 1px 0; } .moves button { justify-self: start; padding: 0 8px; }
+    #bubble { order: 3; } #tools, #navBar { order: 4; } #pBot { order: 5; }
+    .dk { display: block; } .mb { display: none; } .tools { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+    .side .lowwrap.beside { position: absolute; background: var(--room); display: block; z-index: 8; } .beside .sheet { height: 100%; max-width: none; border-radius: 20px; padding: 10px 18px 14px; gap: 6px; align-content: space-between; } .beside .tc button { min-height: 36px; } .beside .opp svg { height: 28px; } .beside .big { min-height: 46px; }
+    .lowwrap { align-items: center; } .sheet { border-radius: 24px; width: min(400px, 100%); } .beside .sheet { width: 100%; }
+    .rvb { order: 0; justify-content: flex-start; align-self: start; } .rvb .frame { width: calc(var(--h) - 21px); min-width: 0; align-self: start; } .graph { height: 84px; }
+    #rvList { display: block; order: 5; } #rvCount { display: grid; } .rlow { order: 5; display: flex; gap: 10px; flex: 1; min-height: 0; } .rlow .moves { height: 100%; flex: 1; padding: 8px; font-size: 15px; } .rlow .moves div { grid-template-columns: 25px 1fr 1fr; } .rlow .moves button { white-space: nowrap; padding: 0 5px; } .rlow .dot { margin-right: 4px; } .rhead h2 { font-size: 22px; }
+    #rvCount { background: var(--card); border-radius: 14px; padding: 9px 10px; gap: 4px; align-content: start; font-size: 14px; font-weight: 600; width: 172px; flex: none; } #rvCount div { display: grid; grid-template-columns: 24px 1fr 24px; align-items: center; text-align: center; white-space: nowrap; } #rvCount div:first-child { display: flex; justify-content: space-between; } #rvCount span { justify-self: center; display: flex; align-items: center; gap: 6px; } #rvCount .tag { width: 21px; height: 21px; font-size: 12px; }
   }
+  @media (max-width: 899px), (max-height: 599px) { .rlow { display: none; } .modal.low { align-items: end; padding: 0; } .modal.low .card { width: 100%; max-width: 540px; border-radius: 24px 24px 0 0; padding: 14px 16px max(16px, env(safe-area-inset-bottom, 0px)); } .modal.low .emoji { font-size: 34px; } .modal.low h2 { margin: 2px 0 0; } }
 
   .modal, .sheetwrap { position: fixed; inset: 0; background: #0f1b3b80; display: grid; place-items: center; z-index: 60; padding: 16px; }
   .sheetwrap { z-index: 50; }
@@ -149,35 +192,61 @@
   <main class="play">
     <div class="frame"><div class="board" id="board" role="grid"></div></div>
     <div class="side">
-      <div class="quick"><div class="seg" data-set="mode"></div><div class="seg" data-set="level"></div></div>
-      <div class="pl" id="pTop"><b></b><span class="st"></span><span class="cap"></span><span class="clk" hidden></span></div>
+      <div class="pl" id="pTop"><span class="ava"></span><div class="who"><div><b></b><span class="st"></span></div><span class="cap"></span></div><span class="clk" hidden></span></div>
       <div class="moves" id="moves"></div>
       <div class="bubble" id="bubble" hidden aria-live="polite"><div id="bubbleText"></div><div class="acts" id="bubbleActs"></div></div>
-      <div class="pl" id="pBot"><b></b><span class="st"></span><span class="cap"></span><span class="clk" hidden></span></div>
+      <div class="pl" id="pBot"><span class="ava"></span><div class="who"><div><b></b><span class="st"></span></div><span class="cap"></span></div><span class="clk" hidden></span></div>
       <div class="tools" id="tools">
         <button class="tool" id="undoBtn" type="button"><em>↶</em><span data-t="undo"></span></button>
-        <button class="tool" id="hintBtn" type="button"><em>💡</em><span data-t="hint"></span></button>
-        <button class="tool" id="flipBtn" type="button"><em>⇅</em><span data-t="flip"></span></button>
-        <button class="tool" id="newBtn" type="button"><em>⟳</em><span data-t="newGame"></span></button>
+        <button class="tool" id="hintBtn" type="button"><em>💡</em><span></span></button>
+        <button class="tool dk" id="drawBtn" type="button"><em>🤝</em><span data-t="offer"></span></button>
+        <button class="tool" id="resBtn" type="button"><em>🏳</em><span></span></button>
+        <button class="tool dk" id="flipBtn" type="button"><em>⇅</em><span data-t="flip"></span></button>
+        <button class="tool dk" id="newBtn" type="button"><em>⟳</em><span data-t="newGame"></span></button>
+        <button class="tool mb" id="moreBtn" type="button"><em>⋯</em><span data-t="more"></span></button>
       </div>
+      <div id="navBar" hidden></div>
+      <div class="lowwrap beside" id="newWrap" hidden><div class="sheet" id="newForm" role="dialog" aria-labelledby="newT">
+        <div class="shead"><h2 id="newT" data-t="newGame"></h2><button class="x" id="newClose" type="button">×</button></div>
+        <div><div class="lab" data-t="oppL"></div><div class="opp" data-n="mode"></div></div>
+        <div class="ai"><div class="lab" data-t="levelL"></div><div class="seg" data-n="level"></div></div>
+        <div><div class="lab" data-t="clockL"></div><div class="tc" data-n="tc"></div><div class="cust" id="cust" hidden></div><p class="tip" id="tcTip"></p></div>
+        <div class="ai"><div class="lab" data-t="sideL"></div><div class="seg" data-n="sideSel"></div></div>
+        <div class="go"><p class="tip warnt" id="newWarn" data-t="cfB"></p><button class="big" id="startBtn" type="button" data-t="start"></button></div>
+      </div></div>
     </div>
   </main>
-  <footer class="foot" id="foot">Father_AI · v1.0</footer>
+  <section id="review" hidden aria-labelledby="rvT">
+    <div class="rvb"><div class="ev" id="ev" aria-hidden="true"><i></i></div><div class="frame"><div class="board" id="rvBoard" role="img"></div></div></div>
+    <div class="rside">
+      <div class="rhead"><h2 id="rvT" data-t="review"></h2><span id="rvProg" aria-live="polite"></span><button class="x" id="rvClose" type="button">×</button></div>
+      <svg class="graph" id="graph" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="coach" id="coach" aria-live="polite"></div>
+      <div class="rlow"><div class="moves" id="rvList"></div><div id="rvCount"></div></div>
+      <div class="nav" id="rvNav"></div>
+    </div>
+  </section>
+  <footer class="foot" id="foot">Father_AI · v1.1</footer>
 </div>
 <div class="sr" id="live" aria-live="polite"></div>
 <canvas id="fx" hidden></canvas>
 
 <div class="modal" id="modal" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="mTitle">
-  <div class="emoji" id="mEmoji"></div><h2 id="mTitle"></h2><p id="mBody"></p><div class="promo" id="mPromo" hidden></div><div class="acts" id="mActs"></div>
+  <div class="emoji" id="mEmoji"></div><h2 id="mTitle"></h2><p id="mBody"></p><div class="stats" id="mStats" hidden></div><div class="promo" id="mPromo" hidden></div><div class="acts" id="mActs"></div>
 </div></div>
 
 <div class="sheetwrap" id="settings" hidden><div class="card set" role="dialog" aria-modal="true" aria-labelledby="setTitle">
   <h2><span id="setTitle" data-t="settings"></span><button class="x" id="setClose" type="button">×</button></h2>
-  <div><label data-t="oppL"></label><div class="seg" data-set="mode"></div></div>
   <div class="ai"><label data-t="levelL"></label><div class="seg" data-set="level"></div></div>
-  <div class="ai"><label data-t="sideL"></label><div class="seg" data-set="side"></div></div>
-  <div class="pvp"><label data-t="clockL"></label><div class="seg" data-set="clock"></div></div>
   <div><label data-t="warnL"></label><div class="seg" data-set="warn"></div></div>
+</div></div>
+
+<div class="lowwrap" id="moreWrap" hidden><div class="sheet menu" role="dialog" aria-modal="true" aria-labelledby="moreT">
+  <div class="shead"><h2 id="moreT" data-t="more"></h2><button class="x" id="moreClose" type="button">×</button></div>
+  <button class="it" id="mDraw" type="button"><em>🤝</em><span data-t="offer"></span></button>
+  <button class="it" id="mFlip" type="button"><em>⇅</em><span data-t="flip"></span></button>
+  <button class="it" id="mBrowse" type="button"><em>◀</em><span data-t="browse"></span></button>
+  <button class="it" id="mNew" type="button"><em>⟳</em><span data-t="newGame"></span></button>
 </div></div>
 
 <div class="tutwrap" id="tut" hidden><div class="shade" id="tutShade"></div>
@@ -192,7 +261,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = "1.0"; // bump on every update
+  const APP_VERSION = "1.1"; // bump on every update
 
   /* LOGIC START */
   // Complete rules + search. Self-contained: its source text is also what runs inside the Web Worker.
@@ -479,8 +548,16 @@
       if (!legal(s).some((x) => x !== m && cost(x).v <= c.v - 200)) return null;
       return { k: c.mt ? 'mate' : 'lose', m: c.m, x: c.x, by: c.by, full: c.th >= VAL[c.x || 1] };
     }
+    /* ---- Game review: score of a position from White's side, and a grade for each move ---- */
+    function analyze(list, ms) {
+      const s = replay(list), sg = s.turn ? -1 : 1, why = result(s); if (why) return { cp: why === 'mate' ? -sg * MATE : 0, best: '' };
+      const l = legal(s); if (l.length === 1) { const u = uci(l[0]); return { cp: analyze([...list, u], ms).cp, best: u }; } // think() stops at depth 1 on a forced move, so score what follows it
+      const r = think(list, 2, ms, START); return { cp: sg * r.score, best: uci(r.move) };
+    }
+    const winPct = (cp) => 100 / (1 + Math.exp(-0.00368 * Math.max(-1500, Math.min(1500, cp))));
+    function grade(before, after, white, same) { if (same) return 'top'; const d = (winPct(before) - winPct(after)) * (white ? 1 : -1); return d < 4 ? 'good' : d < 10 ? 'meh' : d < 20 ? 'bad' : 'worst'; }
     function perft(s, d) { if (!d) return 1; let n = 0; for (const m of gen(s)) { if (make(s, m)) n += perft(s, d - 1); unmake(s); } return n; }
-    return { START, VAL, fromFen, replay, legal, make, unmake, uci, findUci, san, result, inCheck, think, see, explain, blunder, perft, sqName, sqOf, evaluate };
+    return { START, VAL, fromFen, replay, legal, make, unmake, uci, findUci, san, result, inCheck, think, see, explain, blunder, analyze, winPct, grade, perft, sqName, sqOf, evaluate };
   }
   /* LOGIC END */
 
@@ -490,16 +567,21 @@
   const I18N = {
     vi: {
       title: 'Cờ vua', docTitle: 'Cờ Vua Gia Đình', undo: 'Đi lại', hint: 'Gợi ý', flip: 'Xoay bàn', newGame: 'Ván mới',
-      settings: 'Cài đặt', oppL: 'Đối thủ', levelL: 'Độ khó của máy', sideL: 'Bạn cầm quân', clockL: 'Đồng hồ mỗi bên (phút)', warnL: 'Cảnh báo khi sắp mất quân',
-      mode: { ai: 'Chơi với máy', pvp: '2 người' }, level: { 0: 'Dễ', 1: 'Vừa', 2: 'Khó' }, side: { 0: 'Trắng', 1: 'Đen' }, clock: { 0: 'Tắt', 5: '5', 10: '10', 15: '15' }, warn: { 1: 'Bật', 0: 'Tắt' },
+      settings: 'Cài đặt', oppL: 'Đối thủ', levelL: 'Độ khó của máy', sideL: 'Bạn cầm quân', clockL: 'Thời gian mỗi bên', warnL: 'Cảnh báo khi sắp mất quân',
+      mode: { ai: 'Máy', pvp: 'Chung máy' }, modeS: { ai: '3 mức', pvp: '2 người' }, level: { 0: 'Dễ', 1: 'Vừa', 2: 'Khó' }, sideSel: { 0: 'Trắng', 2: 'Ngẫu nhiên', 1: 'Đen' }, warn: { 1: 'Bật', 0: 'Tắt' },
       you: 'Bạn', cpu: 'Máy', col: ['Trắng', 'Đen'], army: ['quân Trắng', 'quân Đen'], toMove: 'đến lượt', think: 'đang nghĩ…', check: 'đang bị chiếu!',
       noMoves: 'Chưa có nước nào', pc: ['', 'Tốt', 'Mã', 'Tượng', 'Xe', 'Hậu', 'Vua'], empty: 'trống', board: 'Bàn cờ vua', pieceOf: '{p} {c}', wc: ['trắng', 'đen'],
       hintThink: 'Đang tìm nước hay…', hintMove: 'Nên đi <b>{p}</b> từ {f} tới <b>{t}</b>: {r}.', hintCastle: 'Nên <b>nhập thành</b>: {r}.',
       r: { mate: '<b>chiếu hết</b>, thắng ngay', matein: 'dẫn tới <b>chiếu hết</b> sau {n} nước của bạn', castle: 'Vua vào chỗ an toàn và Xe bắt đầu tham gia ván cờ', promo: 'Tốt được <b>phong cấp</b> thành {x}', take: 'ăn <b>{x}</b> mà không mất gì', win: 'ăn <b>{x}</b>, đổi quân có lời', trade: 'đổi quân lấy <b>{x}</b>, hai bên ngang nhau', save: 'cứu <b>{p}</b> đang bị {x} tấn công', fork: 'tấn công cùng lúc <b>{x} và {y}</b>', check: '<b>chiếu Vua</b>, buộc đối thủ phải đỡ', threat: 'dọa ăn <b>{x}</b> của đối thủ', dev: 'đưa {p} ra khỏi hàng cuối để tham gia ván cờ', center: 'chiếm <b>trung tâm</b> bàn cờ', good: 'máy tính thấy đây là nước tốt nhất lúc này' },
       doIt: 'Đi nước này', self: 'Tôi tự đi', wLose: '<b>Khoan đã!</b> Nếu đi nước này, {by} ở {f} sẽ <b>ăn {x}</b> của bạn ở {t}{e}.', wFull: ' mà bạn không ăn lại được gì', wPart: ' và bạn bị thiệt khi đổi quân', wMate: '<b>Khoan đã!</b> Nếu đi nước này, đối thủ sẽ <b>chiếu hết</b> bạn ngay bằng {by} tới {t}.', other: 'Chọn nước khác', anyway: 'Vẫn đi',
       promoT: 'Phong cấp cho Tốt', promoB: 'Chọn quân muốn đổi thành', winT: '{n} thắng rồi!', youWin: 'Bạn thắng rồi!', loseT: 'Máy thắng ván này!', drawT: 'Hòa cờ!',
-      end: { mate: 'Chiếu hết sau {m} nước.', stale: 'Hết nước đi mà Vua không bị chiếu.', bare: 'Không bên nào còn đủ quân để chiếu hết.', fifty: 'Đã 50 nước mỗi bên không ăn quân, không đi Tốt.', three: 'Thế cờ lặp lại 3 lần.', time: 'Hết giờ.', timedraw: 'Hết giờ, nhưng bên kia chỉ còn Vua.' }, cheer: 'Đừng buồn, thử lại nhé!', again: 'Chơi ván mới', look: 'Xem bàn cờ',
-      cfT: 'Bắt đầu ván mới?', cfB: 'Ván đang chơi sẽ bị bỏ.', cfY: 'Ván mới', cfN: 'Chơi tiếp', soundOn: 'Tắt âm thanh', soundOff: 'Bật âm thanh', help: 'Cách chơi', lang: 'Đổi ngôn ngữ', home: 'Về trang trò chơi', close: 'Đóng',
+      end: { mate: 'Chiếu hết sau {m} nước.', stale: 'Hết nước đi mà Vua không bị chiếu.', bare: 'Không bên nào còn đủ quân để chiếu hết.', fifty: 'Đã 50 nước mỗi bên không ăn quân, không đi Tốt.', three: 'Thế cờ lặp lại 3 lần.', time: 'Hết giờ.', resign: '{n} xin thua.', agree: 'Hai bên đồng ý hòa.', timedraw: 'Hết giờ, nhưng bên kia chỉ còn Vua.' }, cheer: 'Đừng buồn, thử lại nhé!', again: 'Chơi ván mới', look: 'Xem bàn cờ',
+      start: 'Bắt đầu', more: 'Thêm', offer: 'Mời hòa', resign: 'Xin thua', review: 'Phân tích ván', reviewS: 'Phân tích', browse: 'Xem lại các nước đã đi', live: 'Về ván cờ', setup: 'Đổi cài đặt',
+      off: 'Không giờ', min: '{n} phút', custom: 'Tự chọn', sec: '+{n} giây', tip0: 'Chơi thong thả, không tính giờ.', tipM: 'Mỗi bên có {m} phút cho cả ván.', tipI: 'Mỗi bên {m} phút, đi xong một nước được cộng {i} giây.', lessB: 'Giảm', moreB: 'Tăng',
+      rsT: 'Xin thua ván này?', rsB: '{n} sẽ thắng.', dwT: '{n} có đồng ý hòa không?', dwB: '{n} mời hòa.', yes: 'Đồng ý', no: 'Không',
+      go: ['Về đầu', 'Lui', 'Tới', 'Tới cuối'], prog: 'Đang phân tích {a}/{b}', graphL: 'Thế cờ sau nước {n}', gr: { top: 'Hay nhất', good: 'Tốt', meh: 'Chưa hay', bad: 'Sai lầm', worst: 'Sai nặng' },
+      rv0: '<b>Thế cờ ban đầu</b><br>Bấm ▶ để xem từng nước.', rvWait: '<b>{c} đi {m}</b><br>Đang phân tích nước này…', rvHead: '<b>{c} đi {m}: {g}</b><br>', rvTop: 'Đúng nước máy cũng chọn.', rvGood: 'Nước ổn. Máy thích <b>{m}</b> hơn một chút.', rvBest: 'Nên đi <b>{m}</b>: {r}.', rvMate: 'Chiếu hết! Ván cờ kết thúc.', stGood: 'nước hay hoặc tốt', stBad: 'nước nên xem lại', stSide: '{c}: hay hoặc tốt',
+      cfB: 'Ván đang chơi sẽ bị bỏ.', cfN: 'Chơi tiếp', soundOn: 'Tắt âm thanh', soundOff: 'Bật âm thanh', help: 'Cách chơi', lang: 'Đổi ngôn ngữ', home: 'Về trang trò chơi', close: 'Đóng',
       prev: '← Trước', next: 'Tiếp →', replay: '↻ Xem lại', done: 'Chơi thôi!',
       t: ['Mục tiêu: <b>chiếu hết Vua</b> đối phương. Vua bị tấn công và không còn cách nào thoát là thua. Quân Trắng đi trước, mỗi lượt đi một quân.',
         '<b>Tốt đi thẳng</b> 1 ô; nước đầu tiên được đi 2 ô. Tốt <b>ăn chéo</b> 1 ô phía trước và không bao giờ đi lùi.',
@@ -508,21 +590,27 @@
         '<b>Mã đi hình chữ L</b>: 2 ô thẳng rồi 1 ô ngang. Mã là quân duy nhất nhảy qua được đầu quân khác.',
         'Vua bị tấn công gọi là <b>bị chiếu</b>, phải thoát ngay bằng 1 trong 3 cách: <b>chạy, che chắn, hoặc ăn quân đang chiếu</b>. Không có cách nào là chiếu hết.',
         '<b>Nhập thành</b>: Vua đi 2 ô về phía Xe, Xe nhảy sang bên kia Vua. Cả hai phải chưa từng di chuyển, giữa chúng trống, Vua không bị chiếu và không đi qua ô bị tấn công. <b>Phong cấp</b>: Tốt tới hàng cuối được đổi thành quân khác, thường là Hậu.',
-        '<b>Bắt Tốt qua đường</b>: Tốt đối phương vừa đi 2 ô tới cạnh Tốt của bạn thì ngay lượt đó bạn được ăn chéo ra sau nó. <b>Hòa cờ</b>: hết nước đi mà không bị chiếu, thế cờ lặp 3 lần, hoặc hai bên không đủ quân chiếu hết.'],
-      s: { mate: 'Chiếu hết!', p1: 'Nước đầu: đi 2 ô', p2: 'Ăn chéo', rook: 'Xe đi thẳng', bish: 'Tượng đi chéo', queen: 'Hậu đi mọi hướng', king: 'Vua đi từng ô', kn: 'Mã nhảy chữ L', chk: 'Bị chiếu!', e1: 'Cách 1: Vua chạy', e2: 'Cách 2: che chắn', e3: 'Cách 3: ăn quân đang chiếu', cas: 'Nhập thành', pro: 'Phong cấp thành Hậu', ep1: 'Tốt đen vừa đi 2 ô', ep2: 'Bắt Tốt qua đường', st: 'Đen hết nước đi: hòa' },
+        '<b>Bắt Tốt qua đường</b>: Tốt đối phương vừa đi 2 ô tới cạnh Tốt của bạn thì ngay lượt đó bạn được ăn chéo ra sau nó. <b>Hòa cờ</b>: hết nước đi mà không bị chiếu, thế cờ lặp 3 lần, hoặc hai bên không đủ quân chiếu hết.',
+        '<b>Đồng hồ và phân tích</b>: ở Ván mới, chọn giờ như “10 + 5” (mỗi bên 10 phút, mỗi nước cộng 5 giây); hết giờ là thua. Xong ván, bấm <b>Phân tích</b> để xem nước nào sai và nên đi thế nào.'],
+      s: { mate: 'Chiếu hết!', p1: 'Nước đầu: đi 2 ô', p2: 'Ăn chéo', rook: 'Xe đi thẳng', bish: 'Tượng đi chéo', queen: 'Hậu đi mọi hướng', king: 'Vua đi từng ô', kn: 'Mã nhảy chữ L', chk: 'Bị chiếu!', e1: 'Cách 1: Vua chạy', e2: 'Cách 2: che chắn', e3: 'Cách 3: ăn quân đang chiếu', cas: 'Nhập thành', pro: 'Phong cấp thành Hậu', ep1: 'Tốt đen vừa đi 2 ô', ep2: 'Bắt Tốt qua đường', st: 'Đen hết nước đi: hòa', rv1: 'Sai lầm: Hậu bị ăn', rv2: 'Nên đi: ăn Mã' },
     },
     en: {
       title: 'Chess', docTitle: 'Family Chess', undo: 'Undo', hint: 'Hint', flip: 'Flip', newGame: 'New game',
-      settings: 'Settings', oppL: 'Opponent', levelL: 'Computer level', sideL: 'You play', clockL: 'Clock per side (minutes)', warnL: 'Warn before losing a piece',
-      mode: { ai: 'Computer', pvp: '2 players' }, level: { 0: 'Easy', 1: 'Medium', 2: 'Hard' }, side: { 0: 'White', 1: 'Black' }, clock: { 0: 'Off', 5: '5', 10: '10', 15: '15' }, warn: { 1: 'On', 0: 'Off' },
+      settings: 'Settings', oppL: 'Opponent', levelL: 'Computer level', sideL: 'You play', clockL: 'Time per side', warnL: 'Warn before losing a piece',
+      mode: { ai: 'Computer', pvp: 'One device' }, modeS: { ai: '3 levels', pvp: '2 players' }, level: { 0: 'Easy', 1: 'Medium', 2: 'Hard' }, sideSel: { 0: 'White', 2: 'Random', 1: 'Black' }, warn: { 1: 'On', 0: 'Off' },
       you: 'You', cpu: 'Computer', col: ['White', 'Black'], army: ['White', 'Black'], toMove: 'to move', think: 'thinking…', check: 'in check!',
       noMoves: 'No moves yet', pc: ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'], empty: 'empty', board: 'Chess board', pieceOf: '{c} {p}', wc: ['white', 'black'],
       hintThink: 'Looking for a good move…', hintMove: 'Move the <b>{p}</b> from {f} to <b>{t}</b>: {r}.', hintCastle: '<b>Castle</b> now: {r}.',
       r: { mate: 'it is <b>checkmate</b>', matein: 'it leads to <b>checkmate</b> in {n} of your moves', castle: 'the king gets safe and the rook joins the game', promo: 'the pawn <b>promotes</b> to a {x}', take: 'it takes a <b>{x}</b> for free', win: 'it takes a <b>{x}</b> and comes out ahead', trade: 'it trades for a <b>{x}</b>, an even swap', save: 'it saves the <b>{p}</b>, which a {x} is attacking', fork: 'it attacks a <b>{x} and a {y}</b> at once', check: 'it gives <b>check</b>, which must be answered', threat: 'it threatens to take a <b>{x}</b>', dev: 'it brings the {p} off the back row and into the game', center: 'it takes space in the <b>center</b>', good: 'the computer rates it the best move right now' },
       doIt: 'Play this move', self: "I'll choose", wLose: '<b>Wait!</b> After this move, the {by} on {f} can <b>take your {x}</b> on {t}{e}.', wFull: ' and you get nothing back', wPart: ', and you come out behind in the trade', wMate: '<b>Wait!</b> After this move, your opponent can <b>checkmate</b> you at once with the {by} on {t}.', other: 'Pick another move', anyway: 'Play it anyway',
       promoT: 'Promote the pawn', promoB: 'Choose the new piece', winT: '{n} wins!', youWin: 'You win!', loseT: 'The computer wins this one!', drawT: "It's a draw!",
-      end: { mate: 'Checkmate in {m} moves.', stale: 'Stalemate: no legal move, and the king is not in check.', bare: 'Neither side has enough pieces left to checkmate.', fifty: '50 moves each without a capture or a pawn move.', three: 'The same position came up 3 times.', time: 'Out of time.', timedraw: 'Out of time, but the other side has only a king.' }, cheer: "Don't worry, try again!", again: 'New game', look: 'See the board',
-      cfT: 'Start a new game?', cfB: 'The current game will be lost.', cfY: 'New game', cfN: 'Keep playing', soundOn: 'Mute', soundOff: 'Unmute', help: 'How to play', lang: 'Change language', home: 'Back to all games', close: 'Close',
+      end: { mate: 'Checkmate in {m} moves.', stale: 'Stalemate: no legal move, and the king is not in check.', bare: 'Neither side has enough pieces left to checkmate.', fifty: '50 moves each without a capture or a pawn move.', three: 'The same position came up 3 times.', time: 'Out of time.', resign: '{n} resigned.', agree: 'Both sides agreed to a draw.', timedraw: 'Out of time, but the other side has only a king.' }, cheer: "Don't worry, try again!", again: 'New game', look: 'See the board',
+      start: 'Start', more: 'More', offer: 'Offer draw', resign: 'Resign', review: 'Game review', reviewS: 'Review', browse: 'Look back at the moves', live: 'Back to game', setup: 'Change setup',
+      off: 'No clock', min: '{n} min', custom: 'Custom', sec: '+{n} sec', tip0: 'Take your time, no clock.', tipM: 'Each side has {m} min for the whole game.', tipI: 'Each side has {m} min, plus {i} sec after every move.', lessB: 'Less', moreB: 'More',
+      rsT: 'Resign this game?', rsB: '{n} will win.', dwT: 'Does {n} accept a draw?', dwB: '{n} offers a draw.', yes: 'Accept', no: 'No',
+      go: ['First', 'Back', 'Forward', 'Last'], prog: 'Analysing {a}/{b}', graphL: 'Position after move {n}', gr: { top: 'Best', good: 'Good', meh: 'Inexact', bad: 'Mistake', worst: 'Blunder' },
+      rv0: '<b>Starting position</b><br>Press ▶ to step through the game.', rvWait: '<b>{c} played {m}</b><br>Analysing this move…', rvHead: '<b>{c} played {m}: {g}</b><br>', rvTop: 'The computer picks this move too.', rvGood: 'Fine. The computer likes <b>{m}</b> a little more.', rvBest: 'Better was <b>{m}</b>: {r}.', rvMate: 'Checkmate! The game is over.', stGood: 'best or good moves', stBad: 'moves to look at', stSide: '{c}: best or good',
+      cfB: 'The current game will be lost.', cfN: 'Keep playing', soundOn: 'Mute', soundOff: 'Unmute', help: 'How to play', lang: 'Change language', home: 'Back to all games', close: 'Close',
       prev: '← Back', next: 'Next →', replay: '↻ Replay', done: "Let's play!",
       t: ['Goal: <b>checkmate</b> the enemy king. A king that is attacked and cannot escape has lost. White moves first, one piece per turn.',
         '<b>Pawns go straight</b> ahead 1 square, or 2 on their first move. They <b>capture diagonally</b> forward and never go back.',
@@ -531,21 +619,27 @@
         'The <b>knight moves in an L</b>: 2 squares straight, then 1 to the side. It is the only piece that can jump over others.',
         'An attacked king is <b>in check</b> and must get out at once: <b>run, block, or take the attacker</b>. If none works, it is checkmate.',
         '<b>Castling</b>: the king moves 2 squares toward a rook, which hops to its other side. Neither may have moved, the way must be clear, and the king may not be in check or cross an attacked square. <b>Promotion</b>: a pawn on the last row becomes another piece, usually a queen.',
-        '<b>En passant</b>: when an enemy pawn has just moved 2 squares and landed beside yours, you may take it diagonally, on that turn only. <b>Draws</b>: no legal move without check, the same position 3 times, or too few pieces to checkmate.'],
-      s: { mate: 'Checkmate!', p1: 'First move: 2 squares', p2: 'Captures diagonally', rook: 'Rook: straight lines', bish: 'Bishop: diagonals', queen: 'Queen: every direction', king: 'King: one square', kn: 'Knight: an L jump', chk: 'Check!', e1: '1: the king runs', e2: '2: block', e3: '3: take the attacker', cas: 'Castling', pro: 'Promoted to a queen', ep1: 'Black just moved 2 squares', ep2: 'En passant', st: 'Black has no move: draw' },
+        '<b>En passant</b>: when an enemy pawn has just moved 2 squares and landed beside yours, you may take it diagonally, on that turn only. <b>Draws</b>: no legal move without check, the same position 3 times, or too few pieces to checkmate.',
+        '<b>Clock and review</b>: in New game, pick a time such as “10 + 5” (10 minutes each, plus 5 seconds per move); running out of time loses. After the game, press <b>Review</b> to see which moves went wrong and what was better.'],
+      s: { mate: 'Checkmate!', p1: 'First move: 2 squares', p2: 'Captures diagonally', rook: 'Rook: straight lines', bish: 'Bishop: diagonals', queen: 'Queen: every direction', king: 'King: one square', kn: 'Knight: an L jump', chk: 'Check!', e1: '1: the king runs', e2: '2: block', e3: '3: take the attacker', cas: 'Castling', pro: 'Promoted to a queen', ep1: 'Black just moved 2 squares', ep2: 'En passant', st: 'Black has no move: draw', rv1: 'Mistake: the queen is lost', rv2: 'Better: take the knight' },
     },
     zh: {
       title: '国际象棋', docTitle: '家庭国际象棋', undo: '悔棋', hint: '提示', flip: '翻转', newGame: '新局',
-      settings: '设置', oppL: '对手', levelL: '电脑难度', sideL: '你执', clockL: '每方用时（分钟）', warnL: '要丢子时提醒',
-      mode: { ai: '和电脑玩', pvp: '双人' }, level: { 0: '简单', 1: '中等', 2: '困难' }, side: { 0: '白棋', 1: '黑棋' }, clock: { 0: '关', 5: '5', 10: '10', 15: '15' }, warn: { 1: '开', 0: '关' },
+      settings: '设置', oppL: '对手', levelL: '电脑难度', sideL: '你执', clockL: '每方用时', warnL: '要丢子时提醒',
+      mode: { ai: '电脑', pvp: '同一设备' }, modeS: { ai: '3 种难度', pvp: '双人' }, level: { 0: '简单', 1: '中等', 2: '困难' }, sideSel: { 0: '白棋', 2: '随机', 1: '黑棋' }, warn: { 1: '开', 0: '关' },
       you: '你', cpu: '电脑', col: ['白方', '黑方'], army: ['白棋', '黑棋'], toMove: '轮到', think: '思考中…', check: '被将军！',
       noMoves: '还没有走棋', pc: ['', '兵', '马', '象', '车', '后', '王'], empty: '空', board: '国际象棋棋盘', pieceOf: '{c}{p}', wc: ['白', '黑'],
       hintThink: '正在找好棋…', hintMove: '建议把 {f} 的<b>{p}</b>走到 <b>{t}</b>：{r}。', hintCastle: '建议<b>王车易位</b>：{r}。',
       r: { mate: '<b>将死</b>，马上获胜', matein: '你再走 {n} 步可以<b>将死</b>对方', castle: '王更安全，车也能投入战斗', promo: '兵<b>升变</b>为{x}', take: '白吃一个<b>{x}</b>', win: '吃掉<b>{x}</b>，换子有赚', trade: '换掉对方的<b>{x}</b>，双方持平', save: '救出正被{x}攻击的<b>{p}</b>', fork: '同时攻击<b>{x}和{y}</b>', check: '<b>将军</b>，对方必须应对', threat: '威胁吃掉<b>{x}</b>', dev: '让{p}离开底线，投入战斗', center: '占领<b>中心</b>', good: '电脑认为这是现在最好的一步' },
       doIt: '走这一步', self: '我自己走', wLose: '<b>等一下！</b>这样走，{f} 的{by}会<b>吃掉你</b>在 {t} 的<b>{x}</b>{e}。', wFull: '，而你什么也吃不回来', wPart: '，换子你会吃亏', wMate: '<b>等一下！</b>这样走，对方的{by}到 {t} 就能马上<b>将死</b>你。', other: '换一步', anyway: '还是走',
       promoT: '兵升变', promoB: '选择要变成的棋子', winT: '{n}赢啦！', youWin: '你赢啦！', loseT: '这局电脑赢了！', drawT: '和棋！',
-      end: { mate: '{m} 步将死。', stale: '无子可动，但王没有被将军。', bare: '双方都没有足够的棋子将死对方。', fifty: '双方各走 50 步没有吃子也没有动兵。', three: '同一局面出现了 3 次。', time: '超时。', timedraw: '超时，但对方只剩下王。' }, cheer: '别难过，再试一次吧！', again: '再来一局', look: '看看棋盘',
-      cfT: '开始新的一局？', cfB: '当前这局会被放弃。', cfY: '新局', cfN: '继续玩', soundOn: '静音', soundOff: '打开声音', help: '玩法', lang: '切换语言', home: '返回游戏列表', close: '关闭',
+      end: { mate: '{m} 步将死。', stale: '无子可动，但王没有被将军。', bare: '双方都没有足够的棋子将死对方。', fifty: '双方各走 50 步没有吃子也没有动兵。', three: '同一局面出现了 3 次。', time: '超时。', resign: '{n}认输。', agree: '双方同意和棋。', timedraw: '超时，但对方只剩下王。' }, cheer: '别难过，再试一次吧！', again: '再来一局', look: '看看棋盘',
+      start: '开始', more: '更多', offer: '提和', resign: '认输', review: '对局分析', reviewS: '分析', browse: '回看走过的棋', live: '回到对局', setup: '更改设置',
+      off: '不计时', min: '{n} 分钟', custom: '自定义', sec: '+{n} 秒', tip0: '慢慢下，不计时。', tipM: '每方整局共 {m} 分钟。', tipI: '每方 {m} 分钟，每走一步加 {i} 秒。', lessB: '减少', moreB: '增加',
+      rsT: '这局认输吗？', rsB: '{n}将获胜。', dwT: '{n}同意和棋吗？', dwB: '{n}提议和棋。', yes: '同意', no: '不同意',
+      go: ['回到开头', '后退', '前进', '到最后'], prog: '分析中 {a}/{b}', graphL: '第 {n} 步后的局面', gr: { top: '最佳', good: '不错', meh: '欠佳', bad: '错误', worst: '大错' },
+      rv0: '<b>初始局面</b><br>按 ▶ 逐步查看。', rvWait: '<b>{c}走 {m}</b><br>正在分析这一步…', rvHead: '<b>{c}走 {m}：{g}</b><br>', rvTop: '电脑也会这样走。', rvGood: '可以。电脑更喜欢 <b>{m}</b>。', rvBest: '更好的是 <b>{m}</b>：{r}。', rvMate: '将死！对局结束。', stGood: '步最佳或不错', stBad: '步值得回看', stSide: '{c}：最佳或不错',
+      cfB: '当前这局会被放弃。', cfN: '继续玩', soundOn: '静音', soundOff: '打开声音', help: '玩法', lang: '切换语言', home: '返回游戏列表', close: '关闭',
       prev: '← 上一步', next: '下一步 →', replay: '↻ 重播', done: '开始玩！',
       t: ['目标：<b>将死</b>对方的王。王被攻击又无路可逃就输了。白棋先走，每次走一个子。',
         '<b>兵直走</b> 1 格，第一步可以走 2 格。兵<b>斜着吃</b>前方 1 格，永远不能后退。',
@@ -554,8 +648,9 @@
         '<b>马走 L 形</b>：直走 2 格再横走 1 格。只有马能跳过别的棋子。',
         '王被攻击叫<b>被将军</b>，必须马上解除：<b>逃开、挡住，或吃掉将军的棋子</b>。都做不到就是将死。',
         '<b>王车易位</b>：王向车的方向走 2 格，车跳到王的另一侧。两者都没动过、中间没有棋子，王没有被将军，也不经过被攻击的格子。<b>升变</b>：兵走到最后一排变成别的棋子，通常是后。',
-        '<b>吃过路兵</b>：对方的兵刚走 2 格停在你的兵旁边，你可以在这一回合斜着吃掉它。<b>和棋</b>：没被将军却无子可动、同一局面出现 3 次，或双方子力不足以将死。'],
-      s: { mate: '将死！', p1: '第一步：走 2 格', p2: '斜着吃', rook: '车走直线', bish: '象走斜线', queen: '后走所有方向', king: '王每次一格', kn: '马跳 L 形', chk: '将军！', e1: '方法 1：王逃开', e2: '方法 2：挡住', e3: '方法 3：吃掉它', cas: '王车易位', pro: '升变为后', ep1: '黑兵刚走 2 格', ep2: '吃过路兵', st: '黑棋无子可动：和棋' },
+        '<b>吃过路兵</b>：对方的兵刚走 2 格停在你的兵旁边，你可以在这一回合斜着吃掉它。<b>和棋</b>：没被将军却无子可动、同一局面出现 3 次，或双方子力不足以将死。',
+        '<b>计时和分析</b>：在“新局”里选时间，例如“10 + 5”（每方 10 分钟，每走一步加 5 秒），超时就输。下完后按<b>分析</b>，看看哪步走错了、应该怎么走。'],
+      s: { mate: '将死！', p1: '第一步：走 2 格', p2: '斜着吃', rook: '车走直线', bish: '象走斜线', queen: '后走所有方向', king: '王每次一格', kn: '马跳 L 形', chk: '将军！', e1: '方法 1：王逃开', e2: '方法 2：挡住', e3: '方法 3：吃掉它', cas: '王车易位', pro: '升变为后', ep1: '黑兵刚走 2 格', ep2: '吃过路兵', st: '黑棋无子可动：和棋', rv1: '错误：后被吃掉', rv2: '更好：吃掉马' },
     },
   };
   const LANGS = ['vi', 'en', 'zh'], LANG_LABEL = { vi: 'VI', en: 'EN', zh: '中' }, HTML_LANG = { vi: 'vi', en: 'en', zh: 'zh-Hans' };
@@ -577,7 +672,10 @@
 
   /* ================= State ================= */
   const KEY = 'co-vua-gia-dinh-v1';
-  const S = { lang: 'vi', sound: true, tutSeen: false, mode: 'ai', level: 0, side: 0, clock: 0, warn: 1, flip: false, moves: [], time: null, over: null };
+  const S = { lang: 'vi', sound: true, tutSeen: false, mode: 'ai', level: 0, side: 0, sideSel: 0, tc: '0', cm: 20, ci: 10, warn: 1, flip: false, moves: [], time: null, inc: 0, tlog: [], over: null, rev: null };
+  const TCS = ['0', '1+0', '3+0', '3+2', '5+0', '10+0', '10+5', '15+10', 'custom'], CM = [1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 45, 60, 90], CI = [0, 1, 2, 3, 5, 10, 15, 20, 30];
+  const tcOf = (o) => (o.tc === 'custom' ? [o.cm, o.ci] : o.tc === '0' ? [0, 0] : o.tc.split('+').map(Number)); // [minutes, seconds added per move]
+  let view = null; // ply being looked back at, or null for the live position
   let pos = E.fromFen(E.START), sans = [], lost = [[], []], legal = E.legal(pos), sel = -1, cursor = 0x64, note = null, thinking = false, token = 0;
   const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
   const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -593,10 +691,13 @@
     let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
     if (!d || typeof d !== 'object') return;
     if (LANGS.includes(d.lang)) S.lang = d.lang; S.sound = d.sound !== false; S.tutSeen = !!d.tutSeen; S.flip = !!d.flip; S.warn = d.warn === 0 ? 0 : 1;
-    if (d.mode === 'pvp') S.mode = 'pvp'; if ([0, 1, 2].includes(d.level)) S.level = d.level; if (d.side === 1) S.side = 1; if ([0, 5, 10, 15].includes(d.clock)) S.clock = d.clock;
+    if (d.mode === 'pvp') S.mode = 'pvp'; if ([0, 1, 2].includes(d.level)) S.level = d.level; if (d.side === 1) S.side = 1;
+    if ([0, 1, 2].includes(d.sideSel)) S.sideSel = d.sideSel; else S.sideSel = S.side; if (CM.includes(d.cm)) S.cm = d.cm; if (CI.includes(d.ci)) S.ci = d.ci;
+    if (TCS.includes(d.tc)) S.tc = d.tc; else if (d.clock === 15) { S.tc = 'custom'; S.cm = 15; S.ci = 0; } else if (d.clock === 5 || d.clock === 10) S.tc = d.clock + '+0'; // v1.0 saves
     if (Array.isArray(d.moves) && d.moves.every((u) => typeof u === 'string') && E.replay(d.moves)) {
-      S.moves = d.moves; if (Array.isArray(d.time) && d.time.length === 2 && d.time.every(Number.isFinite)) S.time = d.time;
+      S.moves = d.moves; if (Array.isArray(d.time) && d.time.length === 2 && d.time.every(Number.isFinite)) { S.time = d.time; if (Number.isFinite(d.inc)) S.inc = d.inc; if (Array.isArray(d.tlog) && d.tlog.every((x) => Array.isArray(x) && x.length === 2 && x.every(Number.isFinite))) S.tlog = d.tlog; }
       if (d.over && typeof d.over.why === 'string') S.over = d.over;
+      if (S.over && Array.isArray(d.rev) && d.rev.length === S.moves.length + 1 && d.rev.every((x) => !x || (Number.isFinite(x.cp) && typeof x.best === 'string'))) S.rev = d.rev;
     }
   }
   // Rebuild everything derived from the move list.
@@ -655,9 +756,9 @@
     });
   }
   async function maybeAi() {
-    if (S.over || !isAi(pos.turn) || !$('#tut').hidden) return;
-    thinking = true; render(); const t0 = Date.now(), want = ask(S.level, 1500), my = token, r = await want;
-    await sleep(Math.max(0, 450 - (Date.now() - t0))); if (my !== token || !r) return;
+    if (S.over || !isAi(pos.turn) || thinking || !$('#tut').hidden || !$('#newWrap').hidden) return;
+    thinking = true; render(); const t0 = Date.now(), want = ask(S.level, S.time ? Math.max(120, Math.min(1500, S.time[pos.turn] / 30)) : 1500), my = token, r = await want;
+    await sleep(Math.max(0, (S.time && S.time[pos.turn] < 20000 ? 120 : 450) - (Date.now() - t0))); if (my !== token || !r) return;
     thinking = false; commit(r.move);
   }
 
@@ -672,10 +773,12 @@
     const fl = flipped(), xy = (q) => (fl ? [7.5 - (q & 7), 7.5 - (q >> 4)] : [(q & 7) + 0.5, (q >> 4) + 0.5]), [x1, y1] = xy(a), [x2, y2] = xy(b), L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, ex = x2 - ux * 0.35, ey = y2 - uy * 0.35;
     return `<svg class="arrow" viewBox="0 0 8 8" aria-hidden="true"><path d="M${x1} ${y1}L${ex} ${ey}" stroke="${col}" stroke-width=".2" stroke-linecap="round" opacity=".9"/><path d="M${x2} ${y2}L${ex - uy * 0.28} ${ey + ux * 0.28}L${ex + uy * 0.28} ${ey - ux * 0.28}z" fill="${col}"/></svg>`;
   }
-  const canPlay = () => !S.over && !thinking && !isAi(pos.turn);
+  const canPlay = () => view === null && !S.over && !thinking && !isAi(pos.turn);
+  const livePos = () => pos;
   function render() {
     if (boardEl.dataset.flip !== String(flipped()) || !boardEl.children.length) buildBoard();
-    const fl = flipped(), last = S.moves.length ? S.moves[S.moves.length - 1] : '', lf = last ? E.sqOf(last.slice(0, 2)) : -1, lt = last ? E.sqOf(last.slice(2, 4)) : -1;
+    const n = view === null ? S.moves.length : view, pos = view === null ? livePos() : E.replay(S.moves.slice(0, view));
+    const fl = flipped(), last = n ? S.moves[n - 1] : '', lf = last ? E.sqOf(last.slice(0, 2)) : -1, lt = last ? E.sqOf(last.slice(2, 4)) : -1;
     const chk = E.inCheck(pos) ? pos.k[pos.turn] : -1, tg = sel >= 0 ? legal.filter((m) => (m & 127) === sel) : [];
     for (let i = 0; i < 64; i++) {
       const q = (i >> 3) * 16 + (i & 7), el = sqEl[q], p = pos.b[q], cl = ['sq'];
@@ -691,27 +794,34 @@
     boardEl.setAttribute('aria-label', t('board'));
     renderPlayers(); renderMoves();
     $('#undoBtn').disabled = !S.moves.length || (S.mode === 'ai' && S.side === 1 && S.moves.length < 2);
-    $('#hintBtn').disabled = !canPlay();
+    const over = !!S.over, set = (id, e, k, dis) => { const b = $(id); b.disabled = dis; b.querySelector('em').textContent = e; b.querySelector('span').textContent = t(k); };
+    set('#hintBtn', over ? '📈' : '💡', over ? 'reviewS' : 'hint', over ? S.moves.length < 2 : !canPlay());
+    set('#resBtn', over ? '⟳' : '🏳', over ? 'newGame' : 'resign', !over && !S.moves.length); $('#newBtn').hidden = over;
+    $('#drawBtn').hidden = S.mode !== 'pvp' || over; $('#mDraw').hidden = S.mode !== 'pvp'; $('#mDraw').disabled = over || !S.moves.length; $('#drawBtn').disabled = !S.moves.length; $('#mBrowse').disabled = !S.moves.length;
+    $('#navBar').hidden = view === null; if (view !== null) { $('#tools').hidden = true; navBtns($('#navBar'), view, S.moves.length); $('#navBar').insertAdjacentHTML('beforeend', `<button type="button" class="live" data-go="live">${t('live')}</button>`); } else if ($('#bubble').hidden) $('#tools').hidden = false;
   }
   const clockTxt = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  function navBtns(el, i, n) { el.innerHTML = [['⏮', 0], ['◀', i - 1], ['▶', i + 1], ['⏭', n]].map(([e, k], j) => `<button type="button" data-go="${k}" aria-label="${t('go')[j]}" ${k === i || k < 0 || k > n ? 'disabled' : ''}>${e}\ufe0e</button>`).join(''); }
+  function look(k) { view = k === 'live' || k >= S.moves.length ? null : Math.max(0, k); clearNote(); sel = -1; render(); }
   function renderPlayers() {
     const mat = [0, 0]; for (let q = 0; q < 120; q++) if (!(q & 0x88) && pos.b[q] && (pos.b[q] & 7) < 6) mat[pos.b[q] >> 3] += [0, 1, 3, 3, 5, 9][pos.b[q] & 7];
     const bot = flipped() ? 1 : 0;
     for (const [id, c] of [['#pTop', bot ^ 1], ['#pBot', bot]]) {
       const el = $(id), on = !S.over && pos.turn === c, chk = on && E.inCheck(pos), st = el.querySelector('.st');
-      el.classList.toggle('turn', on); el.querySelector('b').textContent = nameOf(c);
-      const info = S.mode === 'ai' ? (isAi(c) ? t('level')[S.level] + ' · ' : '') + t('army')[c] : '';
+      el.classList.toggle('turn', on); el.querySelector('b').textContent = nameOf(c) + (isAi(c) ? ` (${t('level')[S.level]})` : ''); if (el.dataset.c !== String(c)) { el.dataset.c = c; el.querySelector('.ava').innerHTML = pcSvg(6 | c << 3); }
       const act = on ? (isAi(c) ? t('think') : chk ? t('check') : t('toMove')) : '';
-      st.textContent = act || info; st.classList.toggle('chk', !!chk && !isAi(c));
-      const d = mat[c] - mat[c ^ 1]; el.querySelector('.cap').innerHTML = lost[c ^ 1].slice().sort((a, b) => a - b).map((x) => pcSvg(x | (c ^ 1) << 3)).join('') + (d > 0 ? `<em>+${d}</em>` : '');
-      const ck = el.querySelector('.clk'); ck.hidden = !(S.mode === 'pvp' && S.time); if (S.time) ck.textContent = clockTxt(S.time[c]);
+      st.textContent = act; st.classList.toggle('chk', !!chk && !isAi(c));
+      const d = mat[c] - mat[c ^ 1]; el.querySelector('.cap').innerHTML = lost[c ^ 1].slice().sort((a, b) => a - b).map((x) => pcSvg(x | (c ^ 1) << 3)).join('') + (d > 0 ? `<em>+${d}</em>` : '') || t('army')[c];
+      const ck = el.querySelector('.clk'); ck.hidden = !S.time; if (S.time) { ck.textContent = clockTxt(S.time[c]); ck.classList.toggle('low', S.time[c] < 20000); }
     }
   }
-  function renderMoves() {
-    const el = $('#moves'); if (!sans.length) { el.innerHTML = `<span class="none">${t('noMoves')}</span>`; return; }
-    let h = ''; const n = sans.length - 1; for (let i = 0; i <= n; i += 2) h += `<div><span>${i / 2 + 1}.</span>` + [i, i + 1].map((k) => (k <= n ? `<span class="${k === n ? 'now' : ''}">${sans[k]}</span>` : '')).join('') + '</div>';
-    el.innerHTML = h; el.scrollLeft = el.scrollWidth; el.scrollTop = el.scrollHeight;
+  // Move list: every move is a button that jumps to that position
+  function moveList(el, now, dot) {
+    let h = ''; const n = sans.length - 1; for (let i = 0; i <= n; i += 2) h += `<div><span>${i / 2 + 1}.</span>` + [i, i + 1].map((k) => (k <= n ? `<button type="button" data-go="${k + 1}" class="${k + 1 === now ? 'now' : ''}">${dot ? `<i class="dot t-${dot(k + 1) || ''}"></i>` : ''}${sans[k]}</button>` : '')).join('') + '</div>';
+    el.innerHTML = h || `<span class="none">${t('noMoves')}</span>`; const b = el.querySelector('.now');
+    if (b) { el.scrollLeft = b.offsetLeft - el.offsetLeft - el.clientWidth + b.offsetWidth + 40; el.scrollTop = b.offsetTop - el.offsetTop - el.clientHeight / 2; } else el.scrollLeft = el.scrollTop = 0;
   }
+  const renderMoves = () => moveList($('#moves'), view === null ? sans.length : view);
 
   /* ================= Game flow ================= */
   function slide(a, b, ms) {
@@ -720,13 +830,13 @@
   }
   function commit(m, dragged) {
     const f = m & 127, to = m >> 7 & 127, cap = pos.b[to] || m >> 17 & 1;
-    clearNote(); sel = -1; S.moves.push(E.uci(m)); rebuild();
-    if (S.clock && S.mode === 'pvp' && !S.time) S.time = [S.clock * 60000, S.clock * 60000];
+    const c = pos.turn; clearNote(); sel = -1; view = null; S.moves.push(E.uci(m)); rebuild();
+    if (S.time) { if (S.moves.length > 1) S.time[c] += S.inc * 1000; S.tlog[S.moves.length] = S.time.slice(); }
     const why = E.result(pos); if (why) S.over = { why, win: why === 'mate' ? pos.turn ^ 1 : -1 };
     render(); if (!dragged) slide(f, to, 200); if (m >> 17 & 2) slide(to > f ? to + 1 : to - 2, to > f ? to - 1 : to + 1, 240);
     sfxMove(cap); if (E.inCheck(pos)) sfxCheck();
     $('#live').textContent = nameOf(pos.turn ^ 1) + ': ' + sans[sans.length - 1]; save();
-    if (S.over) setTimeout(showResult, 700); else maybeAi();
+    if (S.over) { finish(700); } else maybeAi();
   }
   async function tryMove(a, b, dragged) {
     const c = legal.filter((m) => (m & 127) === a && (m >> 7 & 127) === b); if (!c.length) return false;
@@ -760,22 +870,85 @@
     note = { m: r.move, a: r.move & 127, b: r.move >> 7 & 127, why: E.explain(pos, r.move, r.score) }; render(); showBubble();
   }
   function undo() {
-    if ($('#undoBtn').disabled) return; stopThinking(); clearNote(); fxStop(); sel = -1; S.over = null; S.moves.pop();
+    if ($('#undoBtn').disabled) return; stopThinking(); clearNote(); fxStop(); sel = -1; view = null; stopReview(); S.rev = null; S.over = null; S.moves.pop();
     while (S.mode === 'ai' && S.moves.length && (S.moves.length & 1) !== S.side) S.moves.pop();
+    if (S.time && S.tlog[S.moves.length]) { S.time = S.tlog[S.moves.length].slice(); } S.tlog.length = Math.min(S.tlog.length, S.moves.length + 1);
     rebuild(); save(); render(); maybeAi();
   }
-  function newGame() { stopThinking(); clearNote(); fxStop(); closeModal(); sel = -1; S.moves = []; S.over = null; S.time = S.mode === 'pvp' && S.clock ? [S.clock * 60000, S.clock * 60000] : null; rebuild(); save(); render(); maybeAi(); }
-  function askNew(then, no) { if (S.over || S.moves.length < (S.mode === 'ai' && S.side ? 2 : 1)) { then(); return; } showModal({ emoji: '♟️', title: t('cfT'), body: t('cfB'), acts: [[t('cfY'), 'pri', then], [t('cfN'), '', no]] }); }
+  function newGame() {
+    stopThinking(); stopReview(); clearNote(); fxStop(); closeModal(); $('#newWrap').hidden = true; sel = -1; view = null; S.rev = null; S.moves = []; S.over = null; S.flip = false;
+    S.side = S.sideSel === 2 ? Math.floor(Math.random() * 2) : S.sideSel; const [m, i] = tcOf(S); S.time = m ? [m * 60000, m * 60000] : null; S.inc = i; S.tlog = S.time ? [S.time.slice()] : [];
+    rebuild(); save(); render(); maybeAi();
+  }
+  // The game has just ended: show the result and start grading the moves in the background.
+  function finish(wait) { stopThinking(); clearNote(); sel = -1; view = null; save(); render(); const g = S.over; setTimeout(() => { if (S.over === g) { showResult(); startReview(); } }, wait || 0); }
+  function resign() {
+    if (S.over) { openNew(); return; } if (!S.moves.length) return; const loser = S.mode === 'ai' ? S.side : pos.turn;
+    showModal({ emoji: '🏳️', title: t('rsT'), body: t('rsB', { n: nameOf(loser ^ 1) }), acts: [[t('resign'), 'pri', () => { S.over = { why: 'resign', win: loser ^ 1 }; finish(); }], [t('cfN'), '']] });
+  }
+  function offerDraw() { if (S.over || S.mode !== 'pvp' || !S.moves.length) return; showModal({ emoji: '🤝', title: t('dwT', { n: nameOf(pos.turn ^ 1) }), body: t('dwB', { n: nameOf(pos.turn) }), acts: [[t('yes'), 'pri', () => { S.over = { why: 'agree', win: -1 }; finish(); }], [t('no'), '']] }); }
+  function stats() {
+    const el = $('#mStats'); if (el.hidden) return; const n = S.moves.length, cnt = (c, ks) => { let a = 0, all = 0; for (let i = 1; i <= n; i++) if (!((i & 1) ^ 1 ^ c)) { all++; if (ks.includes(gradeOf(i))) a++; } return [a, all]; };
+    const ready = S.rev && S.rev.every(Boolean), w = (f) => (ready ? f() : '…'), box = (v, l) => `<div><b>${v}</b>${l}</div>`, G = ['top', 'good'], B = ['meh', 'bad', 'worst'];
+    el.innerHTML = S.mode === 'ai' ? box(w(() => cnt(S.side, G).join('/')), t('stGood')) + box(w(() => cnt(S.side, B)[0]), t('stBad')) : [0, 1].map((c) => box(w(() => cnt(c, G).join('/')), t('stSide', { c: t('col')[c] }))).join('');
+  }
   function showResult() {
-    const o = S.over; if (!o) return; let title, emoji, body = t('end')[o.why].replace('{m}', Math.ceil(S.moves.length / 2));
+    const o = S.over; if (!o) return; let title, emoji, body = fill(t('end')[o.why] || '', { m: Math.ceil(S.moves.length / 2), n: nameOf(o.win ^ 1) });
     if (o.win < 0) { emoji = '🤝'; title = t('drawT'); sfxSoft(); }
     else if (isAi(o.win)) { emoji = '🤖'; title = t('loseT'); body += ' ' + t('cheer'); sfxSoft(); }
     else { emoji = '🏆'; title = S.mode === 'ai' ? t('youWin') : t('winT', { n: nameOf(o.win) }); fxStart(); sfxWin(); }
-    showModal({ emoji, title, body, acts: [[t('again'), 'pri', newGame], [t('look'), '', fxStop]] });
+    const can = S.moves.length > 1; showModal({ emoji, title, body, low: true, stats: can, acts: [...(can ? [[t('review'), 'pri', () => { fxStop(); openReview(); }]] : []), [t('again'), can ? '' : 'pri', newGame], [t('setup'), '', () => { fxStop(); openNew(); }], [t('look'), '', fxStop]] }); stats();
+  }
+
+  /* ================= Game review: grades every move with the same engine, in the background ================= */
+  const TAG = { top: '★', good: '✓', meh: '?!', bad: '?', worst: '??' }; let rv = 0, job = null;
+  const gradeOf = (i) => { const d = S.rev, a = d && d[i - 1], b = d && d[i]; return a && b ? E.grade(a.cp, b.cp, i & 1, a.best === S.moves[i - 1]) : ''; };
+  function stopReview() { if (job) { job.off = true; job.ws.forEach((w) => w.terminate()); job = null; } }
+  function startReview() {
+    if (job || !S.over || S.moves.length < 2) return; const n = S.moves.length, list = S.moves.slice(); if (!S.rev || S.rev.length !== n + 1) S.rev = Array(n + 1).fill(null);
+    const todo = []; for (let i = 0; i <= n; i++) if (!S.rev[i]) todo.push(i); if (!todo.length) { stats(); return; }
+    const J = job = { off: false, ws: [] }, put = (i, r) => { S.rev[i] = r; if (S.rev.every(Boolean)) { stopReview(); save(); } else if (i % 8 === 0) save(); stats(); renderReview(true); };
+    const slow = (i) => setTimeout(() => { if (J.off) return; put(i, E.analyze(list.slice(0, i), 200)); if (todo.length) slow(todo.shift()); }, 30); // no worker available
+    for (let k = 0; k < (navigator.hardwareConcurrency >= 4 ? 2 : 1) && todo.length; k++) {
+      let w; try { w = new Worker(URL.createObjectURL(new Blob(['const E=(' + Engine.toString() + ')();onmessage=(e)=>postMessage({i:e.data.i,r:E.analyze(e.data.l,e.data.ms)});'], { type: 'text/javascript' }))); } catch (e) { slow(todo.shift()); break; }
+      let cur = todo.shift(); const next = () => w.postMessage({ i: cur, l: list.slice(0, cur), ms: 600 });
+      w.onmessage = (e) => { if (J.off) return; const more = todo.length > 0; if (more) { cur = todo.shift(); next(); } put(e.data.i, e.data.r); }; w.onerror = () => { if (J.off) return; w.onerror = null; w.terminate(); slow(cur); };
+      J.ws.push(w); next();
+    }
+  }
+  function openReview() { if (!S.over || S.moves.length < 2) return; closeModal(); fxStop(); view = null; rv = 0; $('.play').hidden = true; $('#review').hidden = false; startReview(); renderReview(); $('#rvNav [data-go="1"]').focus(); }
+  function closeReview() { $('#review').hidden = true; $('.play').hidden = false; render(); }
+  function rvGo(i) { rv = Math.max(0, Math.min(S.moves.length, i)); renderReview(); if (rv) sfxMove(sans[rv - 1].includes('x')); }
+  function rvBoard() {
+    const P = E.replay(S.moves.slice(0, rv)), u = rv ? S.moves[rv - 1] : '', a = u ? E.sqOf(u.slice(0, 2)) : -1, b = u ? E.sqOf(u.slice(2, 4)) : -1, chk = E.inCheck(P) ? P.k[P.turn] : -1, fl = flipped(), g = rv ? gradeOf(rv) : ''; let h = '';
+    for (let i = 0; i < 64; i++) { const k = fl ? 63 - i : i, q = (k >> 3) * 16 + (k & 7), p = P.b[q]; h += `<div class="sq${(q >> 4) + q & 1 ? ' d' : ''}${q === chk ? ' chk' : q === a || q === b ? ' last' : ''}">${i % 8 ? '' : `<i class="r">${8 - (q >> 4)}</i>`}${i > 55 ? `<i class="f">${'abcdefgh'[q & 7]}</i>` : ''}${p ? pcSvg(p, 'pc') : ''}</div>`; }
+    if (g) { const c = fl ? 7 - (b & 7) : b & 7, r = fl ? 7 - (b >> 4) : b >> 4; h += `<span class="tag t-${g}" style="left:${c === 7 ? 98 : (c + 1) * 12.5}%;top:${r ? r * 12.5 : 2}%">${TAG[g]}</span>`; if (g !== 'top' && g !== 'good') { const m = S.rev[rv - 1].best; h += arrowSvg(E.sqOf(m.slice(0, 2)), E.sqOf(m.slice(2, 4)), '#1f7f69'); } }
+    $('#rvBoard').innerHTML = h; $('#rvBoard').setAttribute('aria-label', t('graphL', { n: rv }));
+  }
+  function coachHtml() {
+    if (!rv) return ['↗', '', t('rv0')]; const c = t('col')[rv & 1 ? 0 : 1], m = sans[rv - 1], g = gradeOf(rv); if (!g) return ['…', '', t('rvWait', { c, m })];
+    let x = t('rvHead', { c, m, g: t('gr')[g].toLowerCase() }); const P = E.replay(S.moves.slice(0, rv - 1)), d = S.rev[rv - 1], bm = E.findUci(P, d.best), bs = bm === undefined ? '' : E.san(P, bm);
+    if (m.endsWith('#')) x += t('rvMate'); else if (g === 'top') x += t('rvTop'); else if (g === 'good') x += t('rvGood', { m: bs });
+    else { const w = E.explain(P, bm, rv & 1 ? d.cp : -d.cp); x += t('rvBest', { m: bs, r: fill(t('r')[w.k], { p: pname(w.ty), x: pname(w.x || 0), y: pname(w.y || 0), n: w.n }) }); }
+    return [TAG[g], g, x];
+  }
+  // quiet: an analysis result came in; repaint only what it can change
+  function renderReview(quiet) {
+    if ($('#review').hidden) return; const n = S.moves.length, d = S.rev || [], done = d.filter(Boolean).length, fl = flipped();
+    $('#rvProg').textContent = done <= n ? t('prog', { a: done, b: n + 1 }) : '';
+    const cp = d[rv] ? d[rv].cp : 0; $('#ev').classList.toggle('fl', fl); $('#ev i').style.height = E.winPct(cp) + '%';
+    let k = 0; while (k <= n && d[k]) k++; const pt = (i) => `${(i / n * 300).toFixed(1)} ${(100 - E.winPct(d[i].cp)).toFixed(1)}`;
+    $('#graph').innerHTML = (k > 1 ? `<path d="M0 100L${d.slice(0, k).map((_, i) => pt(i)).join('L')}L${(k - 1) / n * 300} 100Z" fill="#fff"/>` : '') + `<path d="M0 50H300" stroke="#7299c9" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><path d="M${rv / n * 300} 0V100" stroke="#ff8a3d" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
+    const sig = rv + gradeOf(rv) + S.lang + fl; if (!quiet || sig !== renderReview.sig) { renderReview.sig = sig; rvBoard(); const [e, g, h] = coachHtml(); $('#coach').innerHTML = `<i class="tag ${g ? 't-' + g : ''}">${e}</i><div>${h}</div>`; }
+    if (!quiet) { const f = document.activeElement, i = f && f.parentElement === $('#rvNav') ? [...$('#rvNav').children].indexOf(f) : -1; navBtns($('#rvNav'), rv, n); if (i >= 0) { const B = $('#rvNav').children; (B[i].disabled ? B[i < 2 ? 2 : 1] : B[i]).focus(); } }
+    const st = $('#rvList').scrollTop; moveList($('#rvList'), rv, gradeOf); if (quiet) $('#rvList').scrollTop = st;
+    const cn = (c, g) => { let a = 0; for (let i = c + 1; i <= n; i += 2) if (gradeOf(i) === g) a++; return a; };
+    $('#rvCount').innerHTML = `<div><b>${t('col')[0]}</b><b>${t('col')[1]}</b></div>` + Object.keys(TAG).map((g) => `<div><b>${cn(0, g)}</b><span><i class="tag t-${g}">${TAG[g]}</i>${t('gr')[g]}</span><b>${cn(1, g)}</b></div>`).join('');
   }
 
   /* ---------- Modal ---------- */
-  function showModal({ emoji, title, body, acts, promo }) {
+  function showModal({ emoji, title, body, acts, promo, low, stats: st }) {
+    $('#modal').classList.toggle('low', !!low); $('#modal').dataset.promo = promo ? 1 : ''; $('#mStats').hidden = !st;
     $('#mEmoji').textContent = emoji || ''; $('#mTitle').textContent = title; $('#mBody').textContent = body; const A = $('#mActs'), P = $('#mPromo'); A.innerHTML = ''; P.innerHTML = ''; P.hidden = !promo;
     const mk = (box, html, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = html; b.addEventListener('click', () => { closeModal(); if (fn) fn(); }); box.appendChild(b); return b; };
     if (promo) [5, 4, 3, 2].forEach((ty) => mk(P, pcSvg(ty | pos.turn << 3) + pname(ty), '', () => promo(ty)));
@@ -786,21 +959,31 @@
   const pickPromo = () => new Promise((r) => showModal({ title: t('promoT'), body: t('promoB'), promo: r, acts: [[t('close'), '', () => r(0)]] }));
 
   /* ---------- Settings ---------- */
-  const OPTS = { mode: ['ai', 'pvp'], level: [0, 1, 2], side: [0, 1], clock: [0, 5, 10, 15], warn: [1, 0] };
+  const OPTS = { level: [0, 1, 2], warn: [1, 0] };
   function renderSettings() {
-    $$('.seg').forEach((g) => { const k = g.dataset.set; g.innerHTML = OPTS[k].map((v) => `<button type="button" data-v="${v}" aria-pressed="${String(S[k]) === String(v)}">${t(k)[v]}</button>`).join(''); });
-    $$('#settings .ai').forEach((e) => { e.hidden = S.mode !== 'ai'; }); $$('#settings .pvp').forEach((e) => { e.hidden = S.mode !== 'pvp'; }); $('.quick [data-set="level"]').hidden = S.mode !== 'ai';
+    $$('.seg[data-set]').forEach((g) => { const k = g.dataset.set; g.innerHTML = OPTS[k].map((v) => `<button type="button" data-v="${v}" aria-pressed="${S[k] === v}">${t(k)[v]}</button>`).join(''); }); $('#settings .ai').hidden = S.mode !== 'ai';
   }
-  function setOpt(k, raw) {
-    const v = k === 'mode' ? raw : +raw; if (S[k] === v) return;
-    if (k === 'level' || k === 'warn') { S[k] = v; save(); renderSettings(); render(); return; }
-    askNew(() => { S[k] = v; S.flip = false; renderSettings(); newGame(); });
+  function setOpt(k, raw) { S[k] = +raw; save(); renderSettings(); render(); }
+
+  /* ---------- New game: choices are a draft until Start is pressed ---------- */
+  let N = null;
+  const ICON = { ai: '<rect x="9" y="8" width="30" height="22" rx="7" fill="#7299c9" stroke="#26437d" stroke-width="2"/><circle cx="19" cy="18" r="3" fill="#fff"/><circle cx="29" cy="18" r="3" fill="#fff"/><path d="M18 25h12M24 8V4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="4" r="2.6" fill="#ff8a3d"/>', pvp: '<circle cx="16" cy="11" r="7" fill="#fff" stroke="#26437d" stroke-width="2"/><circle cx="32" cy="11" r="7" fill="#7299c9" stroke="#26437d" stroke-width="2"/><path d="M4 33c0-9 5-13 12-13s12 4 12 13z" fill="#fff" stroke="#26437d" stroke-width="2"/><path d="M20 33c0-9 5-13 12-13s12 4 12 13z" fill="#7299c9" stroke="#26437d" stroke-width="2"/>' };
+  function tcName(v) { if (v === '0') return t('off'); if (v === 'custom') return t('custom'); const [m, i] = v.split('+'); return i === '0' ? t('min', { n: m }) : m + ' + ' + i; }
+  function renderNew() {
+    if (!N) return; const f = $('#newForm'), a = document.activeElement, keep = a && f.contains(a) && a.dataset.v !== undefined ? `[data-n="${a.parentElement.dataset.n}"] [data-v="${a.dataset.v}"]` : a && a.dataset.st ? `[data-st="${a.dataset.st}"]` : '';
+    const put = (k, vs, lab) => { f.querySelector(`[data-n="${k}"]`).innerHTML = vs.map((v) => `<button type="button" data-v="${v}" aria-pressed="${N[k] === v}">${lab(v)}</button>`).join(''); };
+    put('mode', ['ai', 'pvp'], (v) => `<svg viewBox="0 0 48 36" aria-hidden="true">${ICON[v]}</svg>${t('mode')[v]}<small>${t('modeS')[v]}</small>`); put('level', [0, 1, 2], (v) => t('level')[v]); put('sideSel', [0, 2, 1], (v) => t('sideSel')[v]); put('tc', TCS, tcName);
+    f.querySelectorAll('.ai').forEach((e) => { e.hidden = N.mode !== 'ai'; }); $('#cust').hidden = N.tc !== 'custom';
+    $('#cust').innerHTML = [['cm', CM, t('min', { n: N.cm })], ['ci', CI, t('sec', { n: N.ci })]].map(([k, L, x]) => `<div class="step"><button type="button" data-st="${k}-" aria-label="${t('lessB')}" ${N[k] === L[0] ? 'disabled' : ''}>−</button><span>${x}</span><button type="button" data-st="${k}+" aria-label="${t('moreB')}" ${N[k] === L[L.length - 1] ? 'disabled' : ''}>+</button></div>`).join('');
+    const [m, i] = tcOf(N); $('#tcTip').textContent = !m ? t('tip0') : i ? t('tipI', { m, i }) : t('tipM', { m }); $('#newWarn').hidden = !!S.over || S.moves.length < (S.mode === 'ai' && S.side ? 2 : 1); if (keep) { const b = f.querySelector(keep); if (b) b.focus(); }
   }
+  function openNew() { stopThinking(); clearNote(); sel = -1; view = null; closeModal(); N = { mode: S.mode, level: S.level, tc: S.tc, cm: S.cm, ci: S.ci, sideSel: S.sideSel }; $('#moreWrap').hidden = true; $('#newWrap').hidden = false; renderNew(); render(); setTimeout(() => $('#startBtn').focus(), 30); }
+  function closeNew() { $('#newWrap').hidden = true; maybeAi(); }
   function applyLang() {
     document.documentElement.lang = HTML_LANG[S.lang]; document.title = t('docTitle'); $$('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
     $('#logoPc').innerHTML = pcSvg(10); $('#langBtn').textContent = LANG_LABEL[S.lang]; $('#soundBtn').textContent = S.sound ? '🔊' : '🔇';
-    for (const [id, k] of [['#langBtn', 'lang'], ['#soundBtn', S.sound ? 'soundOn' : 'soundOff'], ['#helpBtn', 'help'], ['#setBtn', 'settings'], ['#homeLink', 'home'], ['#tutClose', 'close'], ['#setClose', 'close']]) { $(id).title = t(k); $(id).setAttribute('aria-label', t(k)); }
-    $('#foot').textContent = 'Father_AI · v' + APP_VERSION; renderSettings(); render(); if (note) showBubble(); if (!$('#tut').hidden) renderTut();
+    for (const [id, k] of [['#langBtn', 'lang'], ['#soundBtn', S.sound ? 'soundOn' : 'soundOff'], ['#helpBtn', 'help'], ['#setBtn', 'settings'], ['#homeLink', 'home'], ['#tutClose', 'close'], ['#setClose', 'close'], ['#newClose', 'close'], ['#moreClose', 'close'], ['#rvClose', 'close']]) { $(id).title = t(k); $(id).setAttribute('aria-label', t(k)); }
+    $('#foot').textContent = 'Father_AI · v' + APP_VERSION; renderSettings(); render(); if (note) showBubble(); if (!$('#tut').hidden) renderTut(); if (!$('#newWrap').hidden) renderNew(); renderReview();
   }
 
   /* ================= Tutorial ================= */
@@ -832,6 +1015,11 @@
       mini.scene(6, { p: [1, 3, 1], q: [9, 1, 2] }); await A.w(800); await A.go('q', 3, 2); A.say('ep1'); await A.w(900); A.say('ep2'); await A.go('p', 2, 2, 'q'); await A.w(1300);
       mini.scene(5, { k: [14, 0, 0], Q: [5, 2, 4], K: [6, 4, 3] }); await A.w(700); await A.go('Q', 1, 3); mini.mark('danger', [[0, 1], [1, 0], [1, 1]]); A.say('st'); await A.w(1800);
     },
+    async (A) => {
+      const set = () => mini.scene(6, { k: [14, 0, 5], n: [10, 1, 1], r: [12, 0, 3], Q: [5, 4, 4], N: [2, 3, 2], K: [6, 5, 0] });
+      set(); await A.w(900); await A.go('Q', 4, 3); await A.go('r', 4, 3, 'Q'); mini.mark('danger', [[4, 3]]); A.say('rv1'); await A.w(1700);
+      set(); A.say(''); await A.w(700); await A.go('N', 1, 1, 'n'); mini.mark('goal', [[1, 1]]); A.say('rv2'); await A.w(1600);
+    },
   ];
   const tut = { i: 0, tok: 0, seen: new Set() };
   async function tutPlay() {
@@ -842,7 +1030,8 @@
   function renderTut() { $('#tutNote').innerHTML = t('t')[tut.i]; $('#tutDots').innerHTML = LESSONS.map((_, i) => `<i class="${i === tut.i ? 'on' : tut.seen.has(i) ? 'seen' : ''}"></i>`).join(''); $('#tutPrev').disabled = !tut.i; $('#tutNext').textContent = t(tut.i === LESSONS.length - 1 ? 'done' : 'next'); }
   function tutGo(i) { if (i < 0) return; if (i >= LESSONS.length) { closeTut(); return; } tut.seen.add(tut.i); tut.i = i; renderTut(); tutPlay(); }
   function openTut() { stopThinking(); clearNote(); tut.i = 0; tut.seen.clear(); $('#tut').hidden = false; renderTut(); render(); tutPlay(); setTimeout(() => $('#tutNext').focus(), 30); }
-  function closeTut() { tut.tok++; $('#tut').hidden = true; S.tutSeen = true; save(); render(); maybeAi(); }
+  function closeTut() { tut.tok++; $('#tut').hidden = true; S.tutSeen = true; save(); render(); if (fresh()) openNew(); else maybeAi(); }
+  const fresh = () => !S.moves.length && !S.over && $('#newWrap').hidden;
 
   /* ================= Input ================= */
   function tap(q) {
@@ -870,34 +1059,48 @@
   boardEl.addEventListener('click', (e) => { if (e.detail === 0) { const b = e.target.closest('.sq'); if (b) tap(+b.dataset.q); } }); // keyboard + assistive tech
 
   function wire() {
-    $('#undoBtn').addEventListener('click', undo); $('#hintBtn').addEventListener('click', hint); $('#newBtn').addEventListener('click', () => askNew(newGame));
-    $('#flipBtn').addEventListener('click', () => { S.flip = !S.flip; save(); render(); });
+    $('#undoBtn').addEventListener('click', undo); $('#hintBtn').addEventListener('click', () => (S.over ? openReview() : hint())); $('#newBtn').addEventListener('click', openNew); $('#resBtn').addEventListener('click', resign); $('#drawBtn').addEventListener('click', offerDraw);
+    const flip = () => { S.flip = !S.flip; save(); render(); }; $('#flipBtn').addEventListener('click', flip);
+    const more = (on) => { $('#moreWrap').hidden = !on; if (on) $('#moreClose').focus(); }; $('#moreBtn').addEventListener('click', () => more(true)); $('#moreClose').addEventListener('click', () => more(false)); $('#moreWrap').addEventListener('click', (e) => { if (e.target.id === 'moreWrap') more(false); });
+    for (const [id, fn] of [['#mDraw', offerDraw], ['#mFlip', flip], ['#mBrowse', () => look(S.moves.length - 1)], ['#mNew', openNew]]) $(id).addEventListener('click', () => { more(false); fn(); });
+    const goClick = (fn) => (e) => { const b = e.target.closest('[data-go]'); if (b) fn(b.dataset.go === 'live' ? 'live' : +b.dataset.go); };
+    $('#moves').addEventListener('click', goClick(look)); $('#navBar').addEventListener('click', goClick(look)); $('#rvNav').addEventListener('click', goClick(rvGo)); $('#rvList').addEventListener('click', goClick(rvGo)); $('#rvClose').addEventListener('click', closeReview);
+    $('#graph').addEventListener('click', (e) => { const r = $('#graph').getBoundingClientRect(); rvGo(Math.round((e.clientX - r.left) / r.width * S.moves.length)); });
+    $('#newForm').addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return; if (b.dataset.st) { const k = b.dataset.st.slice(0, 2), L = k === 'cm' ? CM : CI; N[k] = L[Math.max(0, Math.min(L.length - 1, L.indexOf(N[k]) + (b.dataset.st[2] === '+' ? 1 : -1)))]; renderNew(); }
+      else if (b.dataset.v !== undefined) { const k = b.parentElement.dataset.n; N[k] = k === 'mode' || k === 'tc' ? b.dataset.v : +b.dataset.v; renderNew(); }
+    });
+    $('#startBtn').addEventListener('click', () => { Object.assign(S, N); newGame(); }); $('#newClose').addEventListener('click', closeNew); $('#newWrap').addEventListener('click', (e) => { if (e.target.id === 'newWrap') closeNew(); });
     $('#langBtn').addEventListener('click', () => { S.lang = LANGS[(LANGS.indexOf(S.lang) + 1) % 3]; save(); applyLang(); });
     $('#soundBtn').addEventListener('click', () => { S.sound = !S.sound; audio(); save(); applyLang(); });
     $('#setBtn').addEventListener('click', () => { $('#settings').hidden = false; $('#setClose').focus(); }); $('#setClose').addEventListener('click', () => { $('#settings').hidden = true; });
     $('#settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('#settings').hidden = true; });
-    $$('.seg').forEach((g) => g.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setOpt(g.dataset.set, b.dataset.v); }));
+    $$('.seg[data-set]').forEach((g) => g.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setOpt(g.dataset.set, b.dataset.v); }));
     $('#helpBtn').addEventListener('click', openTut); $('#tutClose').addEventListener('click', closeTut); $('#tutShade').addEventListener('click', closeTut);
     $('#tutPrev').addEventListener('click', () => tutGo(tut.i - 1)); $('#tutNext').addEventListener('click', () => tutGo(tut.i + 1)); $('#tutReplay').addEventListener('click', tutPlay);
     document.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || !$('#modal').hidden) return; const k = e.key;
       if (!$('#tut').hidden) { if (k === 'Escape') closeTut(); else if (k === 'ArrowRight') tutGo(Math.min(tut.i + 1, LESSONS.length - 1)); else if (k === 'ArrowLeft') tutGo(tut.i - 1); return; }
       if (!$('#settings').hidden) { if (k === 'Escape') $('#settings').hidden = true; return; }
+      if (!$('#newWrap').hidden) { if (k === 'Escape') closeNew(); return; } if (!$('#moreWrap').hidden) { if (k === 'Escape') $('#moreWrap').hidden = true; return; }
+      const lr = { ArrowLeft: -1, ArrowRight: 1 }[k];
+      if (!$('#review').hidden) { if (k === 'Escape') closeReview(); else if (lr) { e.preventDefault(); rvGo(rv + lr); } return; }
+      if (view !== null) { if (k === 'Escape') look('live'); else if (lr) { e.preventDefault(); look(view + lr); } return; }
       const d = { ArrowUp: -16, ArrowDown: 16, ArrowLeft: -1, ArrowRight: 1 }[k];
       if (d) { e.preventDefault(); const n = cursor + (flipped() ? -d : d); if (!(n & 0x88)) cursor = n; render(); sqEl[cursor].focus(); return; }
       if (k === 'Escape') { clearNote(); sel = -1; render(); } else if (k === 'h' || k === 'H') hint(); else if (k === 'u' || k === 'U') undo();
     });
-    // Clock: only for two players, starts after White's first move, pauses while the page is hidden or a dialog is open.
+    // Clock: starts after White's first move, pauses while the page is hidden or a dialog (other than promotion) is open.
     let prev = Date.now();
     setInterval(() => {
       const now = Date.now(), dt = Math.min(now - prev, 1000); prev = now;
-      if (S.mode !== 'pvp' || !S.time || S.over || !S.moves.length || document.hidden || !$('#tut').hidden || !$('#settings').hidden) return;
-      const c = pos.turn; S.time[c] -= dt;
-      if (S.time[c] <= 0) { S.time[c] = 0; let alone = true; for (let q = 0; q < 120; q++) if (!(q & 0x88) && pos.b[q] && pos.b[q] >> 3 !== c && (pos.b[q] & 7) !== 6) alone = false; S.over = alone ? { why: 'timedraw', win: -1 } : { why: 'time', win: c ^ 1 }; clearNote(); closeModal(); sel = -1; save(); render(); showResult(); return; }
+      if (!S.time || S.over || !S.moves.length || document.hidden || ['#tut', '#settings', '#newWrap', '#moreWrap'].some((q) => !$(q).hidden) || (!$('#modal').hidden && !$('#modal').dataset.promo)) return;
+      const c = pos.turn, was = S.time[c]; S.time[c] -= dt; if (was > 10000 && S.time[c] <= 10000 && !isAi(c)) { tone(880, 0, 0.12, { vol: 0.14 }); tone(880, 0.2, 0.12, { vol: 0.14 }); }
+      if (S.time[c] <= 0) { S.time[c] = 0; let alone = true; for (let q = 0; q < 120; q++) if (!(q & 0x88) && pos.b[q] && pos.b[q] >> 3 !== c && (pos.b[q] & 7) !== 6) alone = false; S.over = alone ? { why: 'timedraw', win: -1 } : { why: 'time', win: c ^ 1 }; closeModal(); endDrag(); finish(); return; }
       renderPlayers(); if (Math.floor(now / 5000) !== Math.floor((now - dt) / 5000)) save();
     }, 250);
   }
   load(); if (/github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)) $('#homeLink').hidden = false;
-  rebuild(); wire(); applyLang(); if (!S.tutSeen) openTut(); else maybeAi();
+  rebuild(); wire(); applyLang(); if (!S.tutSeen) openTut(); else if (fresh()) openNew(); else { maybeAi(); if (S.over) startReview(); }
 })();
 </script>
