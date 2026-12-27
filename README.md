@@ -4,7 +4,7 @@ Trò chơi cờ vua cho cả nhà, chơi ngay trên trình duyệt máy tính ho
 
 - Luật đầy đủ: nhập thành, bắt Tốt qua đường, phong cấp, chiếu hết và các kiểu hòa cờ
 - Chơi với máy (Dễ, Vừa, Khó) hoặc 2 người chung máy
-- Chơi online với người nhà: tạo phòng, gửi link, có đồng hồ, câu chào, mời hòa, chơi lại đổi màu
+- Chơi online với người nhà: tạo phòng, gửi link, có đồng hồ, câu chào, mời hòa, chơi lại đổi màu; chủ phòng chọn có cảnh báo mất quân hay không, chung cho cả hai
 - Đồng hồ mỗi bên từ 1 đến 90 phút, có thể cộng giây sau mỗi nước
 - Phân tích ván sau khi chơi: đồ thị ưu thế, chấm từng nước, chỉ nước nên đi
 - Xin thua, mời hòa, xem lại các nước đã đi
