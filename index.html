@@ -11,7 +11,7 @@
     color-scheme: light;
     --room: #e3ebf5; --glaze: #f5f9fd; --cobalt: #7299c9; --navy: #1d2f5e; --muted: #566a8f;
     --card: #ffffff; --soft: #ffffff99; --shadow: #c3d1e4; --last: #f7d774;
-    --hint: #ff8a3d; --hint-dark: #c95f1d; --bad: #e5484d; --bad-dark: #b92c31; --ink: #22305c; --frame: #1d2f5e; --lm: #f7d77499;
+    --hint: #ff8a3d; --hint-dark: #c95f1d; --bad: #e5484d; --bad-dark: #b92c31; --ink: #22305c; --frame: #1d2f5e; --lsq: #f5f9fd; --dsq: #7299c9; --lm: #f7d77499;
     --font: "Baloo 2", "Segoe UI", system-ui, sans-serif;
   }
   [hidden] { display: none !important; }
@@ -54,8 +54,8 @@
   .frame { background: var(--frame); border-radius: 14px; padding: 6px; box-shadow: 0 8px 18px #1d2f5e40; width: 100%; width: min(100%, calc(100dvh - 342px)); min-width: min(100%, 280px); margin: 0 auto; }
   .board { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 8px; overflow: hidden; position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
   .board.drag { overflow: visible; }
-  .sq { aspect-ratio: 1; position: relative; background: var(--glaze); border: 0; padding: 0; margin: 0; min-width: 0; border-radius: 0; }
-  .sq.d { background: var(--cobalt); }
+  .sq { aspect-ratio: 1; position: relative; background: var(--lsq); border: 0; padding: 0; margin: 0; min-width: 0; border-radius: 0; }
+  .sq.d { background: var(--dsq); }
   .sq:focus-visible { outline-offset: -3px; z-index: 2; }
   .sq.last { box-shadow: inset 0 0 0 100px var(--lm); }
   .sq.chk { box-shadow: inset 0 0 0 100px #e5484da6; }
@@ -250,7 +250,7 @@
     </div>
   </section>
   <section id="net" hidden aria-labelledby="netT"></section>
-  <footer class="foot" id="foot">Father_AI · v2.0</footer>
+  <footer class="foot" id="foot">Father_AI · v2.1</footer>
 </div>
 <div class="sr" id="live" aria-live="polite"></div>
 <canvas id="fx" hidden></canvas>
@@ -292,7 +292,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = "2.0"; // bump on every update
+  const APP_VERSION = "2.1"; // bump on every update
   const FB = { apiKey: 'AIzaSyBIezcxjx_v4HplgMU0jNd8UFD7CajGN7I', authDomain: 'hplgames-658ea.firebaseapp.com', databaseURL: 'https://hplgames-658ea-default-rtdb.firebaseio.com', projectId: 'hplgames-658ea', appId: '1:26286341852:web:76f7dc84430405a7fbfe19' }; // public web config, not a secret: online/database.rules.json protects the data; empty = no online play
   const canNet = () => !!FB.databaseURL;
 
@@ -1030,7 +1030,7 @@
   const PAGES = [['#e3ebf5', '#c3d1e4'], ['#f6efe2', '#ddd0b8'], ['#e4f0e0', '#c2d6bb'], ['#f9e8ec', '#e2c6cd'], ['#ece7f6', '#cfc6e2'], ['#f3f4f6', '#d3d7de']]; // background, button shadow
   function applyColors() {
     const css = document.documentElement.style, b = BOARDS[S.bd], g = PAGES[S.bg];
-    ['--glaze', '--cobalt', '--frame', '--lm'].forEach((k, i) => css.setProperty(k, b[i])); css.setProperty('--room', g[0]); css.setProperty('--shadow', g[1]);
+    ['--lsq', '--dsq', '--frame', '--lm'].forEach((k, i) => css.setProperty(k, b[i])); css.setProperty('--room', g[0]); css.setProperty('--shadow', g[1]);
     const row = (id, list, key, names) => { $('#' + id + 'Name').textContent = names[S[key]]; $('#' + id + 'Sw').innerHTML = list.map((c, i) => `<button type="button" data-v="${i}" aria-pressed="${S[key] === i}" aria-label="${names[i]}" title="${names[i]}" style="--a:${c[0]};--b:${key === 'bd' ? c[1] : c[0]}"></button>`).join(''); };
     row('bd', BOARDS, 'bd', t('boardN')); row('bg', PAGES, 'bg', t('pageN'));
   }
