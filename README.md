@@ -8,6 +8,7 @@ Trò chơi cờ vua cho cả nhà, chơi ngay trên trình duyệt máy tính ho
 - Đồng hồ mỗi bên từ 1 đến 90 phút, có thể cộng giây sau mỗi nước
 - Phân tích ván sau khi chơi: đồ thị ưu thế, chấm từng nước, chỉ nước nên đi
 - Xin thua, mời hòa, xem lại các nước đã đi
+- Linh vật 3D: Tượng là voi, Xe là tháp có bánh, Hậu là rồng, Mã là ngựa chiến, Tốt là lính nón lá, Vua cầm chùy; mỗi con có cảnh đi và cảnh ăn quân. Chọn mọi nước, chỉ khi ăn quân, hoặc tắt trong ⚙
 - Chạm hoặc kéo thả quân; hiện các ô đi được
 - Gợi ý có giải thích, cảnh báo trước khi đi nước mất quân, đi lại
 - Đổi màu bàn cờ (có xanh lá, gỗ...) và màu nền trong ⚙
