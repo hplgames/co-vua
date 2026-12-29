@@ -263,7 +263,7 @@
     </div>
   </section>
   <section id="net" hidden aria-labelledby="netT"></section>
-  <footer class="foot" id="foot">Father_AI · v2.4</footer>
+  <footer class="foot" id="foot">Father_AI · v2.5</footer>
 </div>
 <div class="sr" id="live" aria-live="polite"></div>
 <canvas id="fx" hidden></canvas>
@@ -306,7 +306,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = "2.4"; // bump on every update
+  const APP_VERSION = "2.5"; // bump on every update
   const FB = { apiKey: 'AIzaSyBIezcxjx_v4HplgMU0jNd8UFD7CajGN7I', authDomain: 'hplgames-658ea.firebaseapp.com', databaseURL: 'https://hplgames-658ea-default-rtdb.firebaseio.com', projectId: 'hplgames-658ea', appId: '1:26286341852:web:76f7dc84430405a7fbfe19' }; // public web config, not a secret: online/database.rules.json protects the data; empty = no online play
   const canNet = () => !!FB.databaseURL;
 
@@ -1019,7 +1019,7 @@ float d=max(dot(n,uS),0.)*sh;vec3 am=mix(vec3(.46,.46,.62),vec3(.72,.76,.84),n.y
       if (act.t >= act.end && !bits.length) { if (act.n / act.real < 24 && sharp > 0.75) sharp = sharp > 1 ? 1 : 0.7; stop(); } else raf = requestAnimationFrame(tick);
     }
     function stop() { if (!act) return; cancelAnimationFrame(raf); const m = act.m, s = act.shown; act = null; bits = []; L = [[], []]; clear(); if (!s) m.onLand(); m.onEnd(); }
-    return { init, size, stop, play(m) { stop(); bits = []; act = script(m); last = performance.now(); raf = requestAnimationFrame(tick); }, warm() { act = script({ type: 6, side: 0, from: [1, 1], to: [2, 2] }); paint(0.01); act = null; clear(); } };
+    return { init, size, stop, play(m) { stop(); bits = []; act = script(m); last = performance.now(); raf = requestAnimationFrame(tick); return act.end / (m.speed || 1); }, warm() { act = script({ type: 6, side: 0, from: [1, 1], to: [2, 2] }); paint(0.01); act = null; clear(); } };
   })();
   /* ================= LINH VAT END ================= */
 
@@ -1047,7 +1047,8 @@ float d=max(dot(n,uS),0.)*sh;vec3 am=mix(vec3(.46,.46,.62),vec3(.72,.76,.84),n.y
       shake(p) { boardEl.parentNode.animate([[0, 0], [0, 5], [-3, -3], [2, 2], [0, 0]].map(([x, y]) => ({ transform: `translate(${x * p}px,${y * p}px)` })), 220); },
       onLand() { if (a3 !== me) return; const sq = [...hid]; landed3(); render(); sq.forEach((q) => { const el = sqEl[q].querySelector('.pc'); if (el) el.classList.add('land'); }); after(); },
       onEnd() { if (a3 === me) { a3 = null; $('#lv').hidden = true; } } };
-    $('#lv').hidden = false; LV.size(boardEl.clientWidth / 8, boardEl.offsetLeft, boardEl.offsetTop); LV.play(move); return true;
+    $('#lv').hidden = false; LV.size(boardEl.clientWidth / 8, boardEl.offsetLeft, boardEl.offsetTop); const sec = LV.play(move);
+    setTimeout(() => { if (a3 === me) skip3(); }, sec * 1000 + 1500); return true; // the browser may stop drawing: never leave the game waiting for a scene
   }
   $('#lv').addEventListener('webglcontextlost', () => { dead3 = true; skip3(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) skip3(); });
   window.addEventListener('resize', () => skip3());
