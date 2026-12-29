@@ -263,7 +263,7 @@
     </div>
   </section>
   <section id="net" hidden aria-labelledby="netT"></section>
-  <footer class="foot" id="foot">Father_AI · v2.3</footer>
+  <footer class="foot" id="foot">Father_AI · v2.4</footer>
 </div>
 <div class="sr" id="live" aria-live="polite"></div>
 <canvas id="fx" hidden></canvas>
@@ -306,7 +306,7 @@
 <script>
 (() => {
   'use strict';
-  const APP_VERSION = "2.3"; // bump on every update
+  const APP_VERSION = "2.4"; // bump on every update
   const FB = { apiKey: 'AIzaSyBIezcxjx_v4HplgMU0jNd8UFD7CajGN7I', authDomain: 'hplgames-658ea.firebaseapp.com', databaseURL: 'https://hplgames-658ea-default-rtdb.firebaseio.com', projectId: 'hplgames-658ea', appId: '1:26286341852:web:76f7dc84430405a7fbfe19' }; // public web config, not a secret: online/database.rules.json protects the data; empty = no online play
   const canNet = () => !!FB.databaseURL;
 
@@ -620,7 +620,7 @@
   const I18N = {
     vi: {
       title: 'Cờ vua', docTitle: 'Cờ Vua Gia Đình', undo: 'Đi lại', hint: 'Gợi ý', flip: 'Xoay bàn', newGame: 'Ván mới',
-      settings: 'Cài đặt', boardL: 'Màu bàn cờ:', pageL: 'Màu nền:', boardN: ['Xanh dương', 'Xanh lá', 'Gỗ', 'Xám', 'Tím', 'Hồng'], pageN: ['Xanh nhạt', 'Kem', 'Xanh lá nhạt', 'Hồng nhạt', 'Tím nhạt', 'Trắng xám'], oppL: 'Đối thủ', levelL: 'Độ khó của máy', sideL: 'Bạn cầm quân', clockL: 'Thời gian mỗi bên', fx3L: 'Linh vật 3D', fx3: ['Tắt', 'Khi ăn quân', 'Mọi nước'], fx3Tip: 'Chạm vào bàn cờ để bỏ qua cảnh.', fx3No: 'Máy này đang tắt hiệu ứng chuyển động hoặc không hỗ trợ 3D.', warnL: 'Cảnh báo khi sắp mất quân', warnTip: 'Áp dụng cho cả hai người, không đổi được khi đã vào phòng.', warnBoth: 'Chủ phòng chọn, giống nhau cho cả hai người.', warnS: ['Không cảnh báo mất quân', 'Có cảnh báo mất quân'],
+      settings: 'Cài đặt', boardL: 'Màu bàn cờ:', pageL: 'Màu nền:', boardN: ['Xanh dương', 'Xanh lá', 'Gỗ', 'Xám', 'Tím', 'Hồng'], pageN: ['Xanh nhạt', 'Kem', 'Xanh lá nhạt', 'Hồng nhạt', 'Tím nhạt', 'Trắng xám'], oppL: 'Đối thủ', levelL: 'Độ khó của máy', sideL: 'Bạn cầm quân', clockL: 'Thời gian mỗi bên', fx3L: 'Linh vật 3D', fx3: ['Tắt', 'Khi ăn quân', 'Mọi nước'], fx3Tip: 'Chạm vào bàn cờ để bỏ qua cảnh.', fx3Calm: 'Máy đang giảm chuyển động. Chọn ở trên để bật.', fx3No: 'Máy này không hỗ trợ 3D.', warnL: 'Cảnh báo khi sắp mất quân', warnTip: 'Áp dụng cho cả hai người, không đổi được khi đã vào phòng.', warnBoth: 'Chủ phòng chọn, giống nhau cho cả hai người.', warnS: ['Không cảnh báo mất quân', 'Có cảnh báo mất quân'],
       mode: { ai: 'Máy', pvp: 'Chung máy', net: 'Online' }, modeS: { ai: '3 mức', pvp: '2 người', net: 'gửi link' }, level: { 0: 'Dễ', 1: 'Vừa', 2: 'Khó' }, sideSel: { 0: 'Trắng', 2: 'Ngẫu nhiên', 1: 'Đen' }, warn: { 1: 'Bật', 0: 'Tắt' },
       you: 'Bạn', cpu: 'Máy', col: ['Trắng', 'Đen'], army: ['quân Trắng', 'quân Đen'], toMove: 'đến lượt', think: 'đang nghĩ…', check: 'đang bị chiếu!',
       noMoves: 'Chưa có nước nào', pc: ['', 'Tốt', 'Mã', 'Tượng', 'Xe', 'Hậu', 'Vua'], empty: 'trống', board: 'Bàn cờ vua', pieceOf: '{p} {c}', wc: ['trắng', 'đen'],
@@ -654,7 +654,7 @@
     },
     en: {
       title: 'Chess', docTitle: 'Family Chess', undo: 'Undo', hint: 'Hint', flip: 'Flip', newGame: 'New game',
-      settings: 'Settings', boardL: 'Board colour:', pageL: 'Background:', boardN: ['Blue', 'Green', 'Wood', 'Grey', 'Purple', 'Pink'], pageN: ['Light blue', 'Cream', 'Light green', 'Light pink', 'Light purple', 'Off-white'], oppL: 'Opponent', levelL: 'Computer level', sideL: 'You play', clockL: 'Time per side', fx3L: '3D creatures', fx3: ['Off', 'Captures', 'Every move'], fx3Tip: 'Tap the board to skip a scene.', fx3No: 'This device has motion effects turned off or cannot show 3D.', warnL: 'Warn before losing a piece', warnTip: 'Applies to both players and stays the same in this room.', warnBoth: 'Chosen by the host, the same for both players.', warnS: ['No lost-piece warnings', 'Lost-piece warnings on'],
+      settings: 'Settings', boardL: 'Board colour:', pageL: 'Background:', boardN: ['Blue', 'Green', 'Wood', 'Grey', 'Purple', 'Pink'], pageN: ['Light blue', 'Cream', 'Light green', 'Light pink', 'Light purple', 'Off-white'], oppL: 'Opponent', levelL: 'Computer level', sideL: 'You play', clockL: 'Time per side', fx3L: '3D creatures', fx3: ['Off', 'Captures', 'Every move'], fx3Tip: 'Tap the board to skip a scene.', fx3Calm: 'Motion is reduced here. Choose above to turn on.', fx3No: 'This device cannot show 3D.', warnL: 'Warn before losing a piece', warnTip: 'Applies to both players and stays the same in this room.', warnBoth: 'Chosen by the host, the same for both players.', warnS: ['No lost-piece warnings', 'Lost-piece warnings on'],
       mode: { ai: 'Computer', pvp: 'One device', net: 'Online' }, modeS: { ai: '3 levels', pvp: '2 players', net: 'send a link' }, level: { 0: 'Easy', 1: 'Medium', 2: 'Hard' }, sideSel: { 0: 'White', 2: 'Random', 1: 'Black' }, warn: { 1: 'On', 0: 'Off' },
       you: 'You', cpu: 'Computer', col: ['White', 'Black'], army: ['White', 'Black'], toMove: 'to move', think: 'thinking…', check: 'in check!',
       noMoves: 'No moves yet', pc: ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'], empty: 'empty', board: 'Chess board', pieceOf: '{c} {p}', wc: ['white', 'black'],
@@ -688,7 +688,7 @@
     },
     zh: {
       title: '国际象棋', docTitle: '家庭国际象棋', undo: '悔棋', hint: '提示', flip: '翻转', newGame: '新局',
-      settings: '设置', boardL: '棋盘颜色：', pageL: '背景颜色：', boardN: ['蓝色', '绿色', '木色', '灰色', '紫色', '粉色'], pageN: ['浅蓝', '米色', '浅绿', '浅粉', '浅紫', '灰白'], oppL: '对手', levelL: '电脑难度', sideL: '你执', clockL: '每方用时', fx3L: '3D 神兽', fx3: ['关闭', '吃子时', '每一步'], fx3Tip: '点棋盘可跳过动画。', fx3No: '此设备已关闭动态效果或不支持 3D。', warnL: '要丢子时提醒', warnTip: '对双方都有效，进入房间后不能更改。', warnBoth: '由房主选择，双方相同。', warnS: ['不提醒丢子', '提醒丢子'],
+      settings: '设置', boardL: '棋盘颜色：', pageL: '背景颜色：', boardN: ['蓝色', '绿色', '木色', '灰色', '紫色', '粉色'], pageN: ['浅蓝', '米色', '浅绿', '浅粉', '浅紫', '灰白'], oppL: '对手', levelL: '电脑难度', sideL: '你执', clockL: '每方用时', fx3L: '3D 神兽', fx3: ['关闭', '吃子时', '每一步'], fx3Tip: '点棋盘可跳过动画。', fx3Calm: '此设备已减少动态效果，可在上方开启。', fx3No: '此设备不支持 3D。', warnL: '要丢子时提醒', warnTip: '对双方都有效，进入房间后不能更改。', warnBoth: '由房主选择，双方相同。', warnS: ['不提醒丢子', '提醒丢子'],
       mode: { ai: '电脑', pvp: '同一设备', net: '在线' }, modeS: { ai: '3 种难度', pvp: '双人', net: '发链接' }, level: { 0: '简单', 1: '中等', 2: '困难' }, sideSel: { 0: '白棋', 2: '随机', 1: '黑棋' }, warn: { 1: '开', 0: '关' },
       you: '你', cpu: '电脑', col: ['白方', '黑方'], army: ['白棋', '黑棋'], toMove: '轮到', think: '思考中…', check: '被将军！',
       noMoves: '还没有走棋', pc: ['', '兵', '马', '象', '车', '后', '王'], empty: '空', board: '国际象棋棋盘', pieceOf: '{c}{p}', wc: ['白', '黑'],
@@ -740,7 +740,7 @@
 
   /* ================= State ================= */
   const KEY = 'co-vua-gia-dinh-v1';
-  const S = { lang: 'vi', sound: true, tutSeen: false, mode: 'ai', level: 0, side: 0, sideSel: 0, tc: '0', cm: 20, ci: 10, warn: 1, flip: false, moves: [], time: null, inc: 0, tlog: [], over: null, rev: null, nick: '', room: '', mine: [], bd: 0, bg: 0, nw: 0, fx3: 2 };
+  const S = { lang: 'vi', sound: true, tutSeen: false, mode: 'ai', level: 0, side: 0, sideSel: 0, tc: '0', cm: 20, ci: 10, warn: 1, flip: false, moves: [], time: null, inc: 0, tlog: [], over: null, rev: null, nick: '', room: '', mine: [], bd: 0, bg: 0, nw: 0, fx3: 2, fx3Set: 0 };
   let R = null; // the open online room; S.mode is 'net' only while it is set
   const TCS = ['0', '1+0', '3+0', '3+2', '5+0', '10+0', '10+5', '15+10', 'custom'], CM = [1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 45, 60, 90], CI = [0, 1, 2, 3, 5, 10, 15, 20, 30];
   const tcOf = (o) => (o.tc === 'custom' ? [o.cm, o.ci] : o.tc === '0' ? [0, 0] : o.tc.split('+').map(Number)); // [minutes, seconds added per move]
@@ -759,7 +759,7 @@
   function load() {
     let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
     if (!d || typeof d !== 'object') return;
-    if (LANGS.includes(d.lang)) S.lang = d.lang; S.sound = d.sound !== false; S.tutSeen = !!d.tutSeen; S.flip = !!d.flip; S.warn = d.warn === 0 ? 0 : 1; S.nw = d.nw === 1 ? 1 : 0; if ([0, 1, 2].includes(d.fx3)) S.fx3 = d.fx3; for (const k of ['bd', 'bg']) if (Number.isInteger(d[k]) && d[k] >= 0 && d[k] < 6) S[k] = d[k];
+    if (LANGS.includes(d.lang)) S.lang = d.lang; S.sound = d.sound !== false; S.tutSeen = !!d.tutSeen; S.flip = !!d.flip; S.warn = d.warn === 0 ? 0 : 1; S.nw = d.nw === 1 ? 1 : 0; if ([0, 1, 2].includes(d.fx3)) S.fx3 = d.fx3; S.fx3Set = d.fx3Set === 1 ? 1 : 0; for (const k of ['bd', 'bg']) if (Number.isInteger(d[k]) && d[k] >= 0 && d[k] < 6) S[k] = d[k];
     S.nick = cleanNick(d.nick, ''); S.room = codeOf(d.room); S.mine = (Array.isArray(d.mine) ? d.mine : []).map(codeOf).filter(Boolean).slice(-20);
     if (d.mode === 'pvp') S.mode = 'pvp'; if ([0, 1, 2].includes(d.level)) S.level = d.level; if (d.side === 1) S.side = 1;
     if ([0, 1, 2].includes(d.sideSel)) S.sideSel = d.sideSel; else S.sideSel = S.side; if (CM.includes(d.cm)) S.cm = d.cm; if (CI.includes(d.ci)) S.ci = d.ci;
@@ -1026,20 +1026,21 @@ float d=max(dot(n,uS),0.)*sh;vec3 am=mix(vec3(.46,.46,.62),vec3(.72,.76,.84),n.y
   /* ================= 3D scenes on the board ================= */
   // The game state never waits: a move is final at once, and the scene only hides the flat piece on its square until the creature lands.
   let a3 = null, dead3 = false, ready3 = false; const hid = new Set(), wait3 = [];
-  const can3 = () => !dead3 && !reduceMotion(), key3 = () => [S.mode, S.moves.length, S.moves[S.moves.length - 1], flipped(), view, R ? R.k : ''].join();
+  const mode3 = () => (dead3 || (!S.fx3Set && reduceMotion()) ? 0 : S.fx3), // a choice made in the game beats the system's reduced-motion setting
+     key3 = () => [S.mode, S.moves.length, S.moves[S.moves.length - 1], flipped(), view, R ? R.k : ''].join();
   const at3 = (q) => (flipped() ? [7.5 - (q & 7), 7.5 - (q >> 4)] : [(q & 7) + 0.5, (q >> 4) + 0.5]);
   function init3() { if (!ready3 && !dead3) { try { ready3 = LV.init($('#lv')); if (ready3) LV.warm(); } catch (e) { ready3 = false; } dead3 = !ready3; } return ready3; }
-  const warm3 = () => setTimeout(() => { if (S.fx3 && can3() && !document.hidden) init3(); }, 700);
+  const warm3 = () => setTimeout(() => { if (mode3() && !document.hidden) init3(); }, 700);
   const landed3 = () => { hid.clear(); if (a3) a3.landed = true; wait3.splice(0).forEach((f) => f()); };
   const idle3 = () => (a3 && !a3.landed ? new Promise((r) => wait3.push(r)) : Promise.resolve());
   function quit3() { if (!a3) return; a3 = null; landed3(); LV.stop(); $('#lv').hidden = true; }
   function skip3() { if (a3) { quit3(); render(); } }
   // Call after the last move is in S.moves and before render(). after() runs when the piece lands.
   function scene(dragged, after) {
-    quit3(); const n = S.moves.length; if (!n || !S.fx3 || !can3() || document.hidden || view !== null || !boardEl.clientWidth) return false;
+    quit3(); const n = S.moves.length; if (!n || !mode3() || document.hidden || view !== null || !boardEl.clientWidth) return false;
     if (S.time && !S.over && S.time[pos.turn] < 30000) return false; // no time to watch
     const P = E.replay(S.moves.slice(0, -1)), m = E.findUci(P, S.moves[n - 1]), f = m & 127, to = m >> 7 & 127, ep = m >> 17 & 1, castle = m >> 17 & 2, cap = ep ? 1 : P.b[to] & 7, side = P.turn;
-    if (!cap && (dragged || S.fx3 < 2)) return false; if (!init3()) return false;
+    if (!cap && (dragged || mode3() < 2)) return false; if (!init3()) return false;
     const me = { key: key3(), landed: false }, home = to > f ? to + 1 : to - 2, next = to > f ? to - 1 : to + 1; a3 = me; hid.add(to); if (castle) hid.add(next);
     const move = { type: P.b[f] & 7, side, cap, from: at3(f), to: at3(to), at: ep ? at3((f & 112) | (to & 7)) : null, pro: m >> 14 & 7, speed: S.time ? 1.35 : 1.1, snd: sfxBeast,
       also: castle ? { type: 4, side, cap: 0, from: at3(home), to: at3(next) } : null,
@@ -1269,11 +1270,11 @@ float d=max(dot(n,uS),0.)*sh;vec3 am=mix(vec3(.46,.46,.62),vec3(.72,.76,.84),n.y
     row('bd', BOARDS, 'bd', t('boardN')); row('bg', PAGES, 'bg', t('pageN'));
   }
   function renderSettings() {
-    applyColors(); $('#fx3Tip').textContent = t(can3() ? 'fx3Tip' : 'fx3No');
-    $$('.seg[data-set]').forEach((g) => { const k = g.dataset.set; g.innerHTML = OPTS[k].map((v) => `<button type="button" data-v="${v}" aria-pressed="${S[k] === v}">${t(k)[v]}</button>`).join(''); }); $('#settings .ai').hidden = S.mode !== 'ai';
+    applyColors(); $('#fx3Tip').textContent = t(dead3 ? 'fx3No' : !S.fx3Set && reduceMotion() ? 'fx3Calm' : 'fx3Tip');
+    $$('.seg[data-set]').forEach((g) => { const k = g.dataset.set; g.innerHTML = OPTS[k].map((v) => `<button type="button" data-v="${v}" aria-pressed="${(k === 'fx3' ? mode3() : S[k]) === v}">${t(k)[v]}</button>`).join(''); }); $('#settings .ai').hidden = S.mode !== 'ai';
     const nw = S.mode === 'net' && !!R && !!R.v; $('#settings [data-set="warn"]').hidden = nw; $('#warnNet').hidden = !nw; if (nw) $('#warnNet').textContent = t('warn')[R.w] + '. ' + t('warnBoth');
   }
-  function setOpt(k, raw) { S[k] = +raw; if (k === 'fx3') { skip3(); warm3(); } save(); renderSettings(); render(); }
+  function setOpt(k, raw) { S[k] = +raw; if (k === 'fx3') { S.fx3Set = 1; skip3(); warm3(); } save(); renderSettings(); render(); }
 
   /* ---------- New game: choices are a draft until Start is pressed ---------- */
   let N = null;
